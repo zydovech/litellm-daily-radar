@@ -3,10 +3,11 @@
 LiteLLM Daily Radar — Data Collector & Markdown Renderer.
 
 Stdlib-only Python 3.12 script that collects authoritative daily engineering
-activity for BerriAI/litellm (with deep Rust tracking) and companion Rust repo
-BerriAI/lens, writes structured JSON reports (`data/reports/YYYY-MM-DD.json`),
-rebuilds `data/index.json`, and renders Chinese Markdown digests
-(`reports/YYYY-MM-DD.md`).
+activity for BerriAI/litellm (with deep Rust tracking, batched Issue Dynamic
+Discussions, and GitHub Discussions), companion Rust repo BerriAI/lens, and
+official LiteLLM blog/changelog updates (`BerriAI/litellm-docs` + Atom/RSS),
+writes structured JSON reports (`data/reports/YYYY-MM-DD.json`), rebuilds
+`data/index.json`, and renders Chinese Markdown digests (`reports/YYYY-MM-DD.md`).
 
 Uses read-only `gh api` when `gh` is available, with automatic fallback to
 `urllib.request` using `GH_TOKEN` / `GITHUB_TOKEN`.
@@ -15,6 +16,9 @@ Uses read-only `gh api` when `gh` is available, with automatic fallback to
 from __future__ import annotations
 
 import argparse
+import base64
+import email.utils
+import html
 import json
 import os
 import re
@@ -25,6 +29,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -42,6 +47,14 @@ LENS_OWNER = "BerriAI"
 LENS_NAME = "lens"
 LENS_FULL = f"{LENS_OWNER}/{LENS_NAME}"
 
+DOCS_OWNER = "BerriAI"
+DOCS_NAME = "litellm-docs"
+DOCS_FULL = f"{DOCS_OWNER}/{DOCS_NAME}"
+
+BLOG_ATOM_URL = "https://docs.litellm.ai/blog/atom.xml"
+CHANGELOG_RSS_URL = "https://docs.litellm.ai/release_notes/rss.xml"
+ANNOUNCEMENTS_CATEGORY_ID = "DIC_kwDOKALCgc4CYi1E"
+
 TZ_SHANGHAI = timezone(timedelta(hours=8))
 TIMEZONE_NAME = "Asia/Shanghai"
 
@@ -53,6 +66,53 @@ DATA_DIR = ROOT_DIR / "data"
 REPORTS_JSON_DIR = DATA_DIR / "reports"
 REPORTS_MD_DIR = ROOT_DIR / "reports"
 INDEX_JSON_PATH = DATA_DIR / "index.json"
+
+# ---------------------------------------------------------------------------
+# Issue & Community Filtering Rules (Verified Against Live Data)
+# ---------------------------------------------------------------------------
+
+BOT_EXACT_LOGINS = {
+    "github-actions",
+    "github-actions[bot]",
+    "dependabot",
+    "dependabot[bot]",
+    "stale",
+    "stale[bot]",
+    "coderabbitai",
+    "coderabbitai[bot]",
+    "greptile-apps",
+    "greptile-apps[bot]",
+    "codecov",
+    "codecov[bot]",
+    "linear",
+    "linear[bot]",
+}
+
+MAINTAINER_EXACT_LOGINS = {
+    "krrishdholakia",
+    "ishaan-jaff",
+    "manouchehri",
+    "yusufbibinah",
+}
+
+RE_BERRI_LOGIN = re.compile(r"(^|[-_])berri(ai)?($|[-_\d])", re.IGNORECASE)
+
+RE_BOILERPLATE_COMMENT = re.compile(
+    r"(the fix is merged\.?\s*thanks for reporting this|"
+    r"book a 30-minute chat with me|"
+    r"we'd love to hear any bug reports or feature requests you have)",
+    re.IGNORECASE,
+)
+
+RE_ISSUE_RUST_SIGNAL = re.compile(
+    r"\b(rust|litellm/rust|crates/|pyo3|maturin|router_rust|rust_bridge|rust_forward|cargo\.toml|lens_state_blobs)\b",
+    re.IGNORECASE,
+)
+
+RE_ISSUE_PERF_SIGNAL = re.compile(
+    r"\b(cpu|memory|leak|bloat|latency|slow|regression|degradation|timeout|oom|overhead|429|pinning|perf|performance|throughput|benchmark)\b",
+    re.IGNORECASE,
+)
 
 # ---------------------------------------------------------------------------
 # 3-Tier Rust Path Patterns (Authoritative — NEVER rely on labels/titles)
@@ -189,7 +249,7 @@ SCOPES_CORE_GATEWAY = {
 }
 
 # ---------------------------------------------------------------------------
-# GraphQL Queries (Read-Only)
+# GraphQL Queries (Read-Only — Zero Search API Calls)
 # ---------------------------------------------------------------------------
 
 GQL_MERGED_PRS = """
@@ -240,20 +300,104 @@ query($owner: String!, $name: String!, $cursor: String, $pageSize: Int!) {
 }
 """
 
-GQL_DISCUSSIONS = """
-query($owner: String!, $name: String!, $pinnedNum: Int!) {
+GQL_ISSUES_RANGE = """
+query($owner: String!, $name: String!, $cursor: String, $pageSize: Int!) {
   repository(owner: $owner, name: $name) {
-    discussions(first: 15, orderBy: {field: UPDATED_AT, direction: DESC}) {
+    issues(
+      first: $pageSize
+      after: $cursor
+      orderBy: {field: UPDATED_AT, direction: DESC}
+    ) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
       nodes {
         number
         title
         url
+        state
+        stateReason
+        createdAt
         updatedAt
-        comments {
+        closedAt
+        author {
+          login
+        }
+        authorAssociation
+        labels(first: 15) {
+          nodes {
+            name
+          }
+        }
+        reactions {
           totalCount
         }
+        comments(last: 15) {
+          totalCount
+          nodes {
+            author {
+              login
+            }
+            authorAssociation
+            createdAt
+            bodyText
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+GQL_DISCUSSIONS_RICH = """
+query($owner: String!, $name: String!, $pinnedNum: Int!) {
+  repository(owner: $owner, name: $name) {
+    discussions(first: 25, orderBy: {field: UPDATED_AT, direction: DESC}) {
+      nodes {
+        number
+        title
+        url
+        createdAt
+        updatedAt
+        upvoteCount
+        isAnswered
+        author {
+          login
+        }
+        authorAssociation
+        bodyText
         category {
           name
+        }
+        answer {
+          author {
+            login
+          }
+          createdAt
+          bodyText
+        }
+        comments(last: 10) {
+          totalCount
+          nodes {
+            author {
+              login
+            }
+            authorAssociation
+            createdAt
+            bodyText
+            replies(last: 5) {
+              totalCount
+              nodes {
+                author {
+                  login
+                }
+                authorAssociation
+                createdAt
+                bodyText
+              }
+            }
+          }
         }
       }
     }
@@ -261,19 +405,81 @@ query($owner: String!, $name: String!, $pinnedNum: Int!) {
       number
       title
       url
+      createdAt
       updatedAt
-      comments {
-        totalCount
+      upvoteCount
+      isAnswered
+      author {
+        login
       }
+      authorAssociation
+      bodyText
       category {
         name
+      }
+      answer {
+        author {
+          login
+        }
+        createdAt
+        bodyText
+      }
+      comments(last: 10) {
+        totalCount
+        nodes {
+          author {
+            login
+          }
+          authorAssociation
+          createdAt
+          bodyText
+          replies(last: 5) {
+            totalCount
+            nodes {
+              author {
+                login
+              }
+              authorAssociation
+              createdAt
+              bodyText
+            }
+          }
+        }
       }
     }
   }
 }
 """
 
-GQL_LENS_PRS = """
+GQL_ANNOUNCEMENT_DISCUSSIONS = """
+query($owner: String!, $name: String!, $categoryId: ID!) {
+  repository(owner: $owner, name: $name) {
+    discussions(
+      first: 15
+      categoryId: $categoryId
+      orderBy: {field: UPDATED_AT, direction: DESC}
+    ) {
+      nodes {
+        number
+        title
+        url
+        createdAt
+        updatedAt
+        upvoteCount
+        author {
+          login
+        }
+        comments {
+          totalCount
+        }
+        bodyText
+      }
+    }
+  }
+}
+"""
+
+GQL_LENS_FULL = """
 query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
     merged: pullRequests(
@@ -314,6 +520,34 @@ query($owner: String!, $name: String!) {
           totalCount
           nodes {
             path
+          }
+        }
+      }
+    }
+    issues(first: 25, orderBy: {field: UPDATED_AT, direction: DESC}) {
+      nodes {
+        number
+        title
+        url
+        state
+        createdAt
+        updatedAt
+        author {
+          login
+        }
+        labels(first: 10) {
+          nodes {
+            name
+          }
+        }
+        comments(last: 5) {
+          totalCount
+          nodes {
+            author {
+              login
+            }
+            createdAt
+            bodyText
           }
         }
       }
@@ -1083,11 +1317,261 @@ def fetch_security_advisories(gh: GitHubClient) -> list[dict[str, Any]]:
         return []
 
 
+# ---------------------------------------------------------------------------
+# Community / Blog Helper Utilities (Stdlib-Only)
+# ---------------------------------------------------------------------------
+
+
+def clean_excerpt(text: str, max_len: int = 220) -> str:
+    """Convert markdown/HTML text into a compact, single-line plain excerpt."""
+    if not text:
+        return ""
+    s = html.unescape(text)
+    # Strip fenced code blocks and HTML tags
+    s = re.sub(r"```[\s\S]*?```", " [code] ", s)
+    s = re.sub(r"<[^>]+>", " ", s)
+    # Strip markdown image/link boilerplate while keeping link text
+    s = re.sub(r"!\[[^\]]*\]\([^)]+\)", " ", s)
+    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+    # Strip blockquote markers and excess whitespace
+    s = re.sub(r"(?m)^\s*>+\s?", "", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    if len(s) > max_len:
+        s = s[: max_len - 1].rstrip() + "…"
+    return s
+
+
+def is_bot_login(login: str) -> bool:
+    """Return True if a GitHub login is an automated bot account."""
+    if not login:
+        return True
+    low = login.lower()
+    if low in BOT_EXACT_LOGINS:
+        return True
+    if low.endswith("[bot]") or low.endswith("-bot"):
+        return True
+    return False
+
+
+def is_boilerplate_comment(body_text: str) -> bool:
+    """Return True for templated merge-thanks/triage boilerplate notices."""
+    return bool(RE_BOILERPLATE_COMMENT.search(body_text or ""))
+
+
+def is_maintainer(login: str, association: str = "") -> bool:
+    """Detect BerriAI maintainers even when authorAssociation is CONTRIBUTOR/NONE."""
+    if association in {"OWNER", "MEMBER", "COLLABORATOR"}:
+        return True
+    if not login:
+        return False
+    low = login.lower()
+    if low in MAINTAINER_EXACT_LOGINS:
+        return True
+    return bool(RE_BERRI_LOGIN.search(low))
+
+
+def _strip_yaml_quotes(val: str) -> str:
+    v = val.strip()
+    if len(v) >= 2 and ((v[0] == '"' and v[-1] == '"') or (v[0] == "'" and v[-1] == "'")):
+        return v[1:-1]
+    return v
+
+
+def parse_authors_yml(text: str) -> dict[str, dict[str, str]]:
+    """Minimal stdlib parser for Docusaurus `blog/authors.yml`."""
+    authors: dict[str, dict[str, str]] = {}
+    current_key: str | None = None
+    in_nested_block = False
+
+    for raw_line in text.splitlines():
+        if not raw_line.strip() or raw_line.lstrip().startswith("#"):
+            continue
+        indent = len(raw_line) - len(raw_line.lstrip(" "))
+        stripped = raw_line.strip()
+
+        if indent == 0 and ":" in stripped:
+            key = stripped.split(":", 1)[0].strip()
+            if key:
+                current_key = key
+                authors[current_key] = {"name": "", "title": "", "url": ""}
+                in_nested_block = False
+            continue
+
+        if current_key is None:
+            continue
+
+        if indent == 2 and ":" in stripped:
+            field, rest = stripped.split(":", 1)
+            field = field.strip()
+            val = _strip_yaml_quotes(rest)
+            if not val:
+                in_nested_block = True
+            else:
+                in_nested_block = False
+                if field in ("name", "title", "url"):
+                    authors[current_key][field] = val
+        elif indent > 2 and in_nested_block:
+            continue
+
+    return authors
+
+
+def parse_frontmatter(md_text: str) -> tuple[dict[str, Any], str]:
+    """Minimal stdlib parser for Docusaurus YAML frontmatter in `index.md(x)`."""
+    if not md_text.startswith("---"):
+        return {}, md_text
+    lines = md_text.splitlines()
+    end_idx = -1
+    for i in range(1, min(len(lines), 120)):
+        if lines[i].strip() == "---":
+            end_idx = i
+            break
+    if end_idx == -1:
+        return {}, md_text
+
+    fm_lines = lines[1:end_idx]
+    body = "\n".join(lines[end_idx + 1 :]).strip()
+    meta: dict[str, Any] = {}
+    list_key: str | None = None
+
+    for raw in fm_lines:
+        stripped = raw.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("- ") and list_key:
+            item = _strip_yaml_quotes(stripped[2:])
+            if item:
+                meta.setdefault(list_key, []).append(item)
+            continue
+        if ":" in stripped and not raw.startswith(" "):
+            key, rest = stripped.split(":", 1)
+            key = key.strip()
+            val = rest.strip()
+            list_key = None
+            if not val:
+                meta[key] = []
+                list_key = key
+            elif val.startswith("[") and val.endswith("]"):
+                inner = val[1:-1].strip()
+                items = [_strip_yaml_quotes(x) for x in inner.split(",") if x.strip()] if inner else []
+                meta[key] = items
+            else:
+                meta[key] = _strip_yaml_quotes(val)
+
+    return meta, body
+
+
+def fetch_url_bytes(url: str, timeout: int = 30) -> bytes:
+    """Fetch public HTTP(S) resource with retries via stdlib urllib."""
+    headers = {"User-Agent": "litellm-daily-radar/1.0"}
+    last_err = ""
+    for attempt in range(3):
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read()
+        except Exception as exc:  # noqa: BLE001
+            last_err = str(exc)
+            if attempt < 2:
+                time.sleep(2 ** attempt)
+    raise RuntimeError(f"Failed to fetch {url}: {last_err}")
+
+
+def fetch_repo_file_text(gh: GitHubClient, repo_full: str, path: str) -> str | None:
+    """Fetch a single text file via GitHub Contents API (read-only)."""
+    try:
+        res = gh.rest_get(f"repos/{repo_full}/contents/{path.lstrip('/')}")
+        if isinstance(res, dict) and res.get("content"):
+            raw = base64.b64decode(res["content"])
+            return raw.decode("utf-8", errors="replace")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [warn] Could not read {repo_full}/{path}: {exc}", file=sys.stderr)
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Batched GraphQL & Dual-Path Data Fetchers (Zero Search API Calls)
+# ---------------------------------------------------------------------------
+
+
+def fetch_issues_range(
+    gh: GitHubClient,
+    earliest_since: str,
+    latest_until: str,
+) -> list[dict[str, Any]]:
+    """
+    Batched GraphQL pagination of repository issues ordered by UPDATED_AT DESC.
+    Stops once `nodes[-1].updatedAt < earliest_since`. Zero Search API calls!
+    """
+    earliest_dt = parse_iso_utc(earliest_since)
+    collected: dict[int, dict[str, Any]] = {}
+    cursor: str | None = None
+    page = 0
+
+    while True:
+        page += 1
+        data = None
+        last_exc: Exception | None = None
+        for page_size in (100, 50, 25):
+            try:
+                data = gh.graphql(
+                    GQL_ISSUES_RANGE,
+                    {
+                        "owner": REPO_OWNER,
+                        "name": REPO_NAME,
+                        "cursor": cursor,
+                        "pageSize": page_size,
+                    },
+                )
+                break
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                print(
+                    f"  [graphql issues] page {page} failed at pageSize={page_size}: {exc}; shrinking...",
+                    file=sys.stderr,
+                )
+        if data is None:
+            print(f"[warn] GraphQL issues failed on page {page}: {last_exc}", file=sys.stderr)
+            break
+
+        conn = (data.get("repository") or {}).get("issues") or {}
+        nodes = conn.get("nodes") or []
+        if not nodes:
+            break
+
+        for node in nodes:
+            if not node:
+                continue
+            num = int(node["number"])
+            upd = node.get("updatedAt")
+            if upd and parse_iso_utc(upd) >= earliest_dt:
+                collected[num] = node
+
+        last_updated = nodes[-1].get("updatedAt")
+        print(
+            f"  [graphql issues] page {page}: {len(nodes)} nodes, "
+            f"tail updatedAt={last_updated}, collected={len(collected)}",
+            file=sys.stderr,
+        )
+        if last_updated and parse_iso_utc(last_updated) < earliest_dt:
+            break
+
+        page_info = conn.get("pageInfo") or {}
+        if not page_info.get("hasNextPage") or not page_info.get("endCursor"):
+            break
+        cursor = page_info["endCursor"]
+        if page >= 40:
+            print("[warn] Reached GraphQL issues pagination safety cap (40 pages)", file=sys.stderr)
+            break
+
+    return sorted(collected.values(), key=lambda x: x.get("updatedAt") or "", reverse=True)
+
+
 def fetch_discussions(gh: GitHubClient) -> list[dict[str, Any]]:
-    """Fetch recent GitHub Discussions + tracked Rust Migration thread #48869."""
+    """Fetch recent rich GitHub Discussions + tracked Rust Migration thread #48869."""
     try:
         data = gh.graphql(
-            GQL_DISCUSSIONS,
+            GQL_DISCUSSIONS_RICH,
             {
                 "owner": REPO_OWNER,
                 "name": REPO_NAME,
@@ -1109,19 +1593,41 @@ def fetch_discussions(gh: GitHubClient) -> list[dict[str, Any]]:
         return []
 
 
-def fetch_lens_data(gh: GitHubClient) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any] | None]:
-    """Fetch BerriAI/lens merged PRs, open PRs, and latest release."""
+def fetch_announcement_discussions(gh: GitHubClient) -> list[dict[str, Any]]:
+    """Fetch official GitHub Discussions in the Announcements category."""
+    try:
+        data = gh.graphql(
+            GQL_ANNOUNCEMENT_DISCUSSIONS,
+            {
+                "owner": REPO_OWNER,
+                "name": REPO_NAME,
+                "categoryId": ANNOUNCEMENTS_CATEGORY_ID,
+            },
+        )
+        nodes = ((data.get("repository") or {}).get("discussions") or {}).get("nodes") or []
+        return [n for n in nodes if n]
+    except Exception as exc:  # noqa: BLE001
+        print(f"[warn] announcement discussions unavailable: {exc}", file=sys.stderr)
+        return []
+
+
+def fetch_lens_data(
+    gh: GitHubClient,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], dict[str, Any] | None]:
+    """Fetch BerriAI/lens merged PRs, open PRs, recent issues, and latest release."""
     merged: list[dict[str, Any]] = []
     opened: list[dict[str, Any]] = []
+    issues: list[dict[str, Any]] = []
     latest_release: dict[str, Any] | None = None
 
     try:
-        data = gh.graphql(GQL_LENS_PRS, {"owner": LENS_OWNER, "name": LENS_NAME})
+        data = gh.graphql(GQL_LENS_FULL, {"owner": LENS_OWNER, "name": LENS_NAME})
         repo_data = data.get("repository") or {}
         merged = [n for n in (repo_data.get("merged") or {}).get("nodes") or [] if n]
         opened = [n for n in (repo_data.get("open") or {}).get("nodes") or [] if n]
+        issues = [n for n in (repo_data.get("issues") or {}).get("nodes") or [] if n]
     except Exception as exc:  # noqa: BLE001
-        print(f"[warn] BerriAI/lens PRs unavailable: {exc}", file=sys.stderr)
+        print(f"[warn] BerriAI/lens GraphQL unavailable: {exc}", file=sys.stderr)
 
     try:
         rel = gh.rest_get(f"repos/{LENS_FULL}/releases/latest")
@@ -1134,100 +1640,1134 @@ def fetch_lens_data(gh: GitHubClient) -> tuple[list[dict[str, Any]], list[dict[s
     except Exception as exc:  # noqa: BLE001
         print(f"[warn] BerriAI/lens latest release unavailable: {exc}", file=sys.stderr)
 
-    return merged, opened, latest_release
+    return merged, opened, issues, latest_release
 
 
-def fetch_day_issues(
+def _parse_blog_atom(atom_bytes: bytes, authors_by_name: dict[str, dict[str, str]]) -> dict[str, dict[str, Any]]:
+    """Parse `https://docs.litellm.ai/blog/atom.xml` into slug -> post dict."""
+    root = ET.fromstring(atom_bytes)
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    posts_by_slug: dict[str, dict[str, Any]] = {}
+
+    for entry in root.findall("a:entry", ns):
+        title = (entry.findtext("a:title", "", ns) or "").strip()
+        link_url = ""
+        for link_el in entry.findall("a:link", ns):
+            href = (link_el.attrib.get("href") or "").strip()
+            if not href:
+                continue
+            if link_el.attrib.get("rel", "alternate") == "alternate":
+                link_url = href
+                break
+            if not link_url:
+                link_url = href
+        if not link_url:
+            continue
+
+        # Extract slug from canonical URL https://docs.litellm.ai/blog/<slug>
+        parsed_url = urllib.parse.urlparse(link_url)
+        url_path = parsed_url.path.strip("/")
+        norm_path = f"/{url_path}"
+        slug = norm_path.split("/blog/", 1)[1] if "/blog/" in norm_path else url_path.split("/")[-1]
+        slug = slug.strip("/")
+        if not slug:
+            continue
+
+        raw_ts = (entry.findtext("a:published", "", ns) or entry.findtext("a:updated", "", ns) or "").strip()
+        published_at = format_iso_utc(parse_iso_utc(raw_ts)) if raw_ts else ""
+
+        # Authors
+        authors_list: list[dict[str, str]] = []
+        for a_el in entry.findall("a:author", ns):
+            aname = (a_el.findtext("a:name", "", ns) or "").strip()
+            auri = (a_el.findtext("a:uri", "", ns) or "").strip()
+            if not aname:
+                continue
+            ref = authors_by_name.get(aname.lower(), {})
+            authors_list.append(
+                {
+                    "name": aname,
+                    "title": ref.get("title", ""),
+                    "url": auri or ref.get("url", ""),
+                }
+            )
+
+        # Tags: filter out Docusaurus synthetic card_title:* / card_summary:* categories
+        tags: list[str] = []
+        seen_tags: set[str] = set()
+        for c_el in entry.findall("a:category", ns):
+            term = (c_el.attrib.get("term") or c_el.attrib.get("label") or "").strip()
+            if not term:
+                continue
+            if term.startswith(("card_title:", "card_summary:")):
+                continue
+            if term.lower() not in seen_tags:
+                seen_tags.add(term.lower())
+                tags.append(term)
+
+        summary_raw = entry.findtext("a:summary", "", ns) or ""
+        description = clean_excerpt(summary_raw, max_len=360)
+
+        posts_by_slug[slug] = {
+            "slug": slug,
+            "title": title,
+            "title_zh": "",
+            "url": link_url,
+            "source_path": "",
+            "published_at": published_at,
+            "merged_at": published_at,
+            "updated_at": published_at,
+            "authors": authors_list,
+            "tags": tags,
+            "description": description,
+            "summary_zh": "",
+            "pr_number": None,
+            "_added_commit_at": "",
+            "_modified_commits": [],
+            "_removed_at": "",
+        }
+
+    return posts_by_slug
+
+
+def _parse_changelog_rss(
+    rss_bytes: bytes,
+    summaries_by_title: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Parse `https://docs.litellm.ai/release_notes/rss.xml` paired with summaries.json."""
+    root = ET.fromstring(rss_bytes)
+    items_out: list[dict[str, Any]] = []
+
+    for it in root.findall("./channel/item"):
+        title = (it.findtext("title") or "").strip()
+        url = (it.findtext("link") or "").strip()
+        pub_raw = (it.findtext("pubDate") or "").strip()
+        desc_raw = (it.findtext("description") or "").strip()
+
+        pub_iso = ""
+        if pub_raw:
+            try:
+                dt = email.utils.parsedate_to_datetime(pub_raw)
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                pub_iso = format_iso_utc(dt)
+            except Exception:  # noqa: BLE001
+                pub_iso = ""
+
+        ref = summaries_by_title.get(title.lower())
+        if ref:
+            versions = [str(v) for v in (ref.get("folders") or [])]
+            points = [str(p).strip() for p in (ref.get("points") or []) if str(p).strip()]
+        else:
+            versions = re.findall(r"v\d+\.\d+\.\d+(?:[-.\w]+)?", title)
+            # Split plain description into readable sentences
+            cleaned = clean_excerpt(desc_raw, max_len=800)
+            points = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned) if s.strip()][:5]
+
+        items_out.append(
+            {
+                "title": title,
+                "versions": versions,
+                "published_at": pub_iso,
+                "url": url,
+                "points": points,
+            }
+        )
+
+    return items_out
+
+
+def fetch_official_blog_bundle(
     gh: GitHubClient,
-    since_iso: str,
-    until_iso: str,
-) -> tuple[int, int, list[dict[str, Any]]]:
+    earliest_since: str,
+    latest_until: str,
+) -> dict[str, Any]:
     """
-    Fetch issues created count, updated count, and top P0/P1 or high-comment
-    issues updated within [since_iso, until_iso].
+    Dual-path Official Blog & Curated Changelog fetcher:
+      1) Primary: `docs.litellm.ai/blog/atom.xml` + `docs.litellm.ai/release_notes/rss.xml`
+      2) Cross-check & GitHub-only fallback: `BerriAI/litellm-docs` commits (`path=blog`),
+         `blog/authors.yml`, `release_notes/summaries.json`, and Discussions Announcements.
+    """
+    earliest_dt = parse_iso_utc(earliest_since)
+    latest_dt = parse_iso_utc(latest_until)
+    commits_since_iso = format_iso_utc(earliest_dt - timedelta(days=35))
+
+    # 1. Fetch authors.yml & summaries.json from BerriAI/litellm-docs (best-effort)
+    authors_by_key: dict[str, dict[str, str]] = {}
+    authors_by_name: dict[str, dict[str, str]] = {}
+    authors_txt = fetch_repo_file_text(gh, DOCS_FULL, "blog/authors.yml")
+    if authors_txt:
+        authors_by_key = parse_authors_yml(authors_txt)
+        for info in authors_by_key.values():
+            nm = (info.get("name") or "").strip().lower()
+            if nm and nm not in authors_by_name:
+                authors_by_name[nm] = info
+
+    summaries_list: list[dict[str, Any]] = []
+    summaries_by_title: dict[str, dict[str, Any]] = {}
+    sums_txt = fetch_repo_file_text(gh, DOCS_FULL, "release_notes/summaries.json")
+    if sums_txt:
+        try:
+            parsed_sums = json.loads(sums_txt)
+            if isinstance(parsed_sums, list):
+                summaries_list = parsed_sums
+                for s in summaries_list:
+                    t = str(s.get("title") or "").strip().lower()
+                    if t:
+                        summaries_by_title[t] = s
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [warn] Failed to parse summaries.json: {exc}", file=sys.stderr)
+
+    # 2. Fetch primary Atom XML blog feed
+    posts_by_slug: dict[str, dict[str, Any]] = {}
+    atom_ok = False
+    try:
+        atom_bytes = fetch_url_bytes(BLOG_ATOM_URL, timeout=30)
+        posts_by_slug = _parse_blog_atom(atom_bytes, authors_by_name)
+        atom_ok = True
+        print(f"  [blog] Parsed {len(posts_by_slug)} entries from {BLOG_ATOM_URL}", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [warn] Atom feed fetch failed ({exc}); using BerriAI/litellm-docs GitHub fallback", file=sys.stderr)
+
+    # 3. Fetch primary Release Notes RSS feed (with summaries.json fallback)
+    curated_changelog: list[dict[str, Any]] = []
+    try:
+        rss_bytes = fetch_url_bytes(CHANGELOG_RSS_URL, timeout=30)
+        curated_changelog = _parse_changelog_rss(rss_bytes, summaries_by_title)
+        print(f"  [blog] Parsed {len(curated_changelog)} changelog items from {CHANGELOG_RSS_URL}", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [warn] Changelog RSS fetch failed ({exc}); falling back to summaries.json", file=sys.stderr)
+        for s in summaries_list[:15]:
+            folders = [str(v) for v in (s.get("folders") or [])]
+            v0 = folders[0] if folders else ""
+            slug_v = v0.replace(".", "-") if v0 else ""
+            url = f"https://docs.litellm.ai/release_notes/{v0}/{slug_v}" if v0 else "https://docs.litellm.ai/release_notes"
+            curated_changelog.append(
+                {
+                    "title": str(s.get("title") or ""),
+                    "versions": folders,
+                    "published_at": "",
+                    "url": url,
+                    "points": [str(p).strip() for p in (s.get("points") or []) if str(p).strip()],
+                }
+            )
+
+    # 4. Cross-check BerriAI/litellm-docs commits on `blog/`
+    blog_commits: list[dict[str, Any]] = []
+    try:
+        blog_commits = gh.rest_paginate(
+            f"repos/{DOCS_FULL}/commits",
+            {"path": "blog", "since": commits_since_iso, "per_page": 50},
+            max_pages=2,
+        )
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [warn] litellm-docs blog commits unavailable: {exc}", file=sys.stderr)
+
+    # Decide which commits to hydrate for exact changed files + PR numbers
+    window_floor = earliest_dt - timedelta(days=1)
+    re_blog_commit_hint = re.compile(
+        r"(docs\(blog\)|chore\(blog\)|^blog:|launch post|blog post|day 0 post|town hall|commitments|official lts|wrapped)",
+        re.IGNORECASE,
+    )
+    commits_to_inspect: list[dict[str, Any]] = []
+    older_count = 0
+    for c in blog_commits:
+        c_date_str = (
+            (c.get("commit") or {}).get("committer", {}).get("date")
+            or (c.get("commit") or {}).get("author", {}).get("date")
+            or ""
+        )
+        if not c_date_str:
+            continue
+        c_dt = parse_iso_utc(c_date_str)
+        if c_dt > latest_dt + timedelta(hours=1):
+            continue
+        msg_first = ((c.get("commit") or {}).get("message") or "").splitlines()[0]
+        if window_floor <= c_dt <= latest_dt:
+            commits_to_inspect.append(c)
+        elif (not atom_ok or re_blog_commit_hint.search(msg_first)) and older_count < 32:
+            commits_to_inspect.append(c)
+            older_count += 1
+
+    print(
+        f"  [blog] Inspecting {len(commits_to_inspect)}/{len(blog_commits)} litellm-docs blog commits...",
+        file=sys.stderr,
+    )
+
+    # Track file-level events per blog/<folder>/index.{md,mdx}
+    file_events: dict[str, dict[str, Any]] = {}
+    re_blog_index = re.compile(r"^blog/([^/]+)/index\.mdx?$")
+
+    for c in commits_to_inspect:
+        sha = c.get("sha") or ""
+        if not sha:
+            continue
+        try:
+            detail = gh.rest_get(f"repos/{DOCS_FULL}/commits/{sha}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [warn] Failed commit detail {sha[:8]}: {exc}", file=sys.stderr)
+            continue
+        if not isinstance(detail, dict):
+            continue
+
+        c_date_str = (
+            (detail.get("commit") or {}).get("committer", {}).get("date")
+            or (detail.get("commit") or {}).get("author", {}).get("date")
+            or ""
+        )
+        c_iso = format_iso_utc(parse_iso_utc(c_date_str)) if c_date_str else ""
+        msg_first = ((detail.get("commit") or {}).get("message") or "").splitlines()[0]
+        m_pr = re.search(r"\(#(\d+)\)", msg_first)
+        pr_num = int(m_pr.group(1)) if m_pr else None
+
+        for f in detail.get("files") or []:
+            fname = f.get("filename") or ""
+            status = (f.get("status") or "").lower()
+            if not re_blog_index.match(fname):
+                continue
+            ev = file_events.setdefault(
+                fname,
+                {"added_at": "", "added_pr": None, "modified": [], "removed_at": ""},
+            )
+            if status == "added":
+                # Keep earliest added commit if seen multiple times
+                if not ev["added_at"] or c_iso < ev["added_at"]:
+                    ev["added_at"] = c_iso
+                    ev["added_pr"] = pr_num
+            elif status == "modified":
+                ev["modified"].append({"date": c_iso, "pr_number": pr_num, "message": msg_first})
+            elif status == "removed":
+                if not ev["removed_at"] or c_iso > ev["removed_at"]:
+                    ev["removed_at"] = c_iso
+
+    # Map commit file events onto Atom posts (and hydrate missing posts from GitHub)
+    slug_lookup = {s.lower(): s for s in posts_by_slug}
+
+    for source_path, ev in file_events.items():
+        if ev["removed_at"] and (not ev["added_at"] or ev["removed_at"] >= ev["added_at"]):
+            continue
+        m_folder = re_blog_index.match(source_path)
+        if not m_folder:
+            continue
+        folder = m_folder.group(1)
+        cand_slug = folder.replace("_", "-").lower()
+
+        matched_slug = slug_lookup.get(cand_slug) or slug_lookup.get(folder.lower())
+        fm_meta: dict[str, Any] = {}
+        fm_body = ""
+
+        # If not directly matched by folder name, or Atom failed, read frontmatter from GitHub
+        if not matched_slug:
+            md_txt = fetch_repo_file_text(gh, DOCS_FULL, source_path)
+            if md_txt:
+                fm_meta, fm_body = parse_frontmatter(md_txt)
+                fm_slug = str(fm_meta.get("slug") or "").strip().strip("/")
+                if fm_slug:
+                    matched_slug = slug_lookup.get(fm_slug.lower())
+                    if not matched_slug and not atom_ok:
+                        matched_slug = fm_slug
+                if not matched_slug and not atom_ok:
+                    matched_slug = cand_slug
+
+        if matched_slug and matched_slug in posts_by_slug:
+            post = posts_by_slug[matched_slug]
+            post["source_path"] = source_path
+            if ev["added_at"]:
+                post["_added_commit_at"] = ev["added_at"]
+                post["merged_at"] = ev["added_at"]
+                if ev["added_pr"]:
+                    post["pr_number"] = ev["added_pr"]
+            if ev["modified"]:
+                post["_modified_commits"].extend(ev["modified"])
+                # If no pr_number yet, record latest modifying PR
+                if post["pr_number"] is None:
+                    latest_mod = max(ev["modified"], key=lambda x: x["date"])
+                    if latest_mod.get("pr_number"):
+                        post["pr_number"] = latest_mod["pr_number"]
+        elif not atom_ok and matched_slug and fm_meta:
+            # GitHub-only fallback post construction
+            raw_date = str(fm_meta.get("date") or "")
+            pub_iso = ""
+            if raw_date:
+                try:
+                    pub_iso = format_iso_utc(parse_iso_utc(raw_date if "T" in raw_date else f"{raw_date}T00:00:00Z"))
+                except Exception:  # noqa: BLE001
+                    pub_iso = ev["added_at"]
+            else:
+                pub_iso = ev["added_at"]
+            raw_authors = fm_meta.get("authors") or []
+            if isinstance(raw_authors, str):
+                raw_authors = [raw_authors]
+            resolved_authors = []
+            for akey in raw_authors:
+                info = authors_by_key.get(str(akey).strip(), {})
+                resolved_authors.append(
+                    {
+                        "name": info.get("name") or str(akey),
+                        "title": info.get("title", ""),
+                        "url": info.get("url", ""),
+                    }
+                )
+            raw_tags = fm_meta.get("tags") or []
+            if isinstance(raw_tags, str):
+                raw_tags = [raw_tags]
+            desc = str(fm_meta.get("description") or "").strip() or clean_excerpt(fm_body, 320)
+            posts_by_slug[matched_slug] = {
+                "slug": matched_slug,
+                "title": str(fm_meta.get("title") or matched_slug),
+                "title_zh": "",
+                "url": f"https://docs.litellm.ai/blog/{matched_slug}",
+                "source_path": source_path,
+                "published_at": pub_iso,
+                "merged_at": ev["added_at"] or pub_iso,
+                "updated_at": ev["added_at"] or pub_iso,
+                "authors": resolved_authors,
+                "tags": [str(t) for t in raw_tags if not str(t).startswith(("card_title:", "card_summary:"))],
+                "description": desc,
+                "summary_zh": "",
+                "pr_number": ev["added_pr"],
+                "_added_commit_at": ev["added_at"],
+                "_modified_commits": list(ev["modified"]),
+                "_removed_at": ev["removed_at"],
+            }
+            slug_lookup[matched_slug.lower()] = matched_slug
+
+    # 5. Fetch Official GitHub Discussions Announcements
+    announcement_nodes = fetch_announcement_discussions(gh)
+
+    return {
+        "posts": list(posts_by_slug.values()),
+        "curated_changelog": curated_changelog,
+        "announcements": announcement_nodes,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Per-Day Community Issues, Discussions, Lens Issues, and Official Blog Builders
+# ---------------------------------------------------------------------------
+
+
+def _extract_issue_taxonomy(title: str, label_names: list[str]) -> tuple[str, str, str, str]:
+    """Return (priority, kind, domain, provider) using verified #12 taxonomy rules."""
+    lower_labels = {lb.lower() for lb in label_names}
+    priority = ""
+    for p in ("p0", "p1", "p2", "p3"):
+        if f"priority:{p}" in lower_labels or p in lower_labels:
+            priority = p
+            break
+
+    domain = ""
+    provider = ""
+    for lb in label_names:
+        low = lb.lower()
+        if low.startswith("domain:") and not domain:
+            domain = lb.split(":", 1)[1].strip().lower()
+        elif low.startswith("provider:") and not provider:
+            provider = lb.split(":", 1)[1].strip().lower()
+
+    low_title = title.strip().lower()
+    if "regression" in lower_labels or "[regression]" in low_title:
+        kind = "regression"
+    elif "bug" in lower_labels or low_title.startswith("[bug]"):
+        kind = "bug"
+    elif (
+        any(k in lower_labels for k in ("enhancement", "feature", "feature request"))
+        or low_title.startswith("[feature]")
+    ):
+        kind = "feature"
+    else:
+        kind = "other"
+
+    return priority, kind, domain, provider
+
+
+def build_day_community_issues(
+    all_issues: list[dict[str, Any]],
+    since_dt: datetime,
+    until_dt: datetime,
+) -> dict[str, Any]:
+    """
+    Slice batched GraphQL issues into rich per-day Issue Dynamics for [since_dt, until_dt].
+    Returns all metrics + active_issue_discussions, new_notable_issues, resolved_issues,
+    backward-compatible hot_issues, and issue_breakdown.
     """
     issues_created = 0
     issues_updated = 0
-    hot_by_num: dict[int, dict[str, Any]] = {}
+    issues_closed = 0
+    issues_closed_completed = 0
+    issues_closed_not_planned = 0
+    issues_active_commented = 0
+    issues_substantive_discussions = 0
+    issue_comments_in_window = 0
 
-    def _search_issues(query: str, per_page: int = 20, sort: str | None = None) -> dict[str, Any]:
-        params: dict[str, Any] = {"q": query, "per_page": per_page}
-        if sort:
-            params["sort"] = sort
-            params["order"] = "desc"
-        try:
-            res = gh.rest_get("search/issues", params)
-            return res if isinstance(res, dict) else {}
-        except Exception as exc:  # noqa: BLE001
-            print(f"[warn] issue search failed ({query}): {exc}", file=sys.stderr)
-            return {}
+    kind_counter: Counter[str] = Counter()
+    prio_counter: Counter[str] = Counter()
+    domain_counter: Counter[str] = Counter()
+    provider_counter: Counter[str] = Counter()
 
-    # 1. Created count + top commented newly created issues
-    res_created = _search_issues(
-        f"repo:{REPO_FULL} is:issue created:{since_iso}..{until_iso}",
-        per_page=10,
-        sort="comments",
-    )
-    issues_created = int(res_created.get("total_count") or 0)
+    active_candidates: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+    new_candidates: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+    resolved_candidates: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
 
-    # 2. Updated count + top commented updated issues
-    res_updated = _search_issues(
-        f"repo:{REPO_FULL} is:issue updated:{since_iso}..{until_iso}",
-        per_page=15,
-        sort="comments",
-    )
-    issues_updated = int(res_updated.get("total_count") or 0)
+    prio_rank = {"p0": 4, "p1": 3, "p2": 2, "p3": 1, "": 0}
+    prio_bonus_map = {"p0": 3, "p1": 2}
 
-    # 3. High-priority P0 / P1 issues updated in window
-    res_prio = _search_issues(
-        f'repo:{REPO_FULL} is:issue updated:{since_iso}..{until_iso} label:"priority:p0","priority:p1"',
-        per_page=15,
-        sort="updated",
-    )
+    for node in all_issues:
+        num = int(node["number"])
+        title = node.get("title") or ""
+        url = node.get("url") or f"https://github.com/{REPO_FULL}/issues/{num}"
+        raw_state = (node.get("state") or "OPEN").lower()
+        state_reason = node.get("stateReason")
+        created_at = node.get("createdAt") or ""
+        updated_at = node.get("updatedAt") or ""
+        closed_at = node.get("closedAt") or ""
 
-    def _extract_priority(labels: list[dict[str, Any]]) -> str:
-        names = {str(lb.get("name", "")).lower() for lb in labels}
-        if "priority:p0" in names or "p0" in names:
-            return "p0"
-        if "priority:p1" in names or "p1" in names:
-            return "p1"
-        if "priority:p2" in names or "p2" in names:
-            return "p2"
-        return ""
-
-    for item in (res_prio.get("items") or []) + (res_created.get("items") or []) + (res_updated.get("items") or []):
-        num = int(item.get("number") or 0)
-        if num == 0 or num in hot_by_num:
+        if not created_at:
             continue
-        prio = _extract_priority(item.get("labels") or [])
-        comments = int(item.get("comments") or 0)
-        # Keep P0/P1 or issues with >=2 comments (or fallback if quiet day)
-        if prio in ("p0", "p1") or comments >= 2 or len(hot_by_num) < 6:
-            hot_by_num[num] = {
+        created_dt = parse_iso_utc(created_at)
+        if created_dt > until_dt:
+            continue
+        updated_dt = parse_iso_utc(updated_at) if updated_at else created_dt
+        closed_dt = parse_iso_utc(closed_at) if closed_at else None
+
+        # Effective state as of until_dt (historically accurate for backfills)
+        if closed_dt and closed_dt > until_dt:
+            effective_state = "open"
+            effective_reason = None
+        else:
+            effective_state = raw_state
+            effective_reason = state_reason
+
+        author = (node.get("author") or {}).get("login") or "ghost"
+        label_nodes = (node.get("labels") or {}).get("nodes") or []
+        labels = [str(lb["name"]) for lb in label_nodes if lb and lb.get("name")]
+        clean_labels = [lb for lb in labels if lb.lower() != "llm translation"]
+        reactions = int((node.get("reactions") or {}).get("totalCount") or 0)
+
+        comments_conn = node.get("comments") or {}
+        total_comments = int(comments_conn.get("totalCount") or 0)
+        comment_nodes = [c for c in (comments_conn.get("nodes") or []) if c]
+
+        created_in_window = since_dt <= created_dt <= until_dt
+        closed_in_window = bool(closed_dt and since_dt <= closed_dt <= until_dt)
+        updated_in_window = since_dt <= updated_dt <= until_dt
+
+        any_comment_in_window = False
+        human_comments_win: list[dict[str, Any]] = []
+        substantive_comments_win: list[dict[str, Any]] = []
+        comments_up_to_until: list[dict[str, Any]] = []
+
+        for c in comment_nodes:
+            c_at = c.get("createdAt") or ""
+            if not c_at:
+                continue
+            c_dt = parse_iso_utc(c_at)
+            if c_dt <= until_dt:
+                comments_up_to_until.append(c)
+            if since_dt <= c_dt <= until_dt:
+                any_comment_in_window = True
+                c_login = (c.get("author") or {}).get("login") or ""
+                if is_bot_login(c_login):
+                    continue
+                human_comments_win.append(c)
+                if not is_boilerplate_comment(c.get("bodyText") or ""):
+                    substantive_comments_win.append(c)
+
+        if not (created_in_window or closed_in_window or updated_in_window or any_comment_in_window):
+            continue
+
+        issues_updated += 1
+        priority, kind, domain, provider = _extract_issue_taxonomy(title, labels)
+
+        if created_in_window:
+            issues_created += 1
+            kind_counter[kind] += 1
+            if priority:
+                prio_counter[priority] += 1
+            if domain:
+                domain_counter[domain] += 1
+            if provider:
+                provider_counter[provider] += 1
+
+        if closed_in_window:
+            issues_closed += 1
+            if (state_reason or "").upper() == "NOT_PLANNED":
+                issues_closed_not_planned += 1
+            else:
+                issues_closed_completed += 1
+
+        if human_comments_win:
+            issues_active_commented += 1
+            issue_comments_in_window += len(human_comments_win)
+
+        if substantive_comments_win:
+            issues_substantive_discussions += 1
+
+        # Rust & perf/regression signals (exclude braintrust false positive)
+        win_bodies = " ".join((c.get("bodyText") or "")[:600] for c in substantive_comments_win)
+        rust_blob = f"{title} {' '.join(clean_labels)} {win_bodies}".lower().replace("braintrust", "")
+        is_rust_issue = bool(RE_ISSUE_RUST_SIGNAL.search(rust_blob))
+        lower_labels = {lb.lower() for lb in clean_labels}
+        is_perf_reg = (
+            kind == "regression"
+            or any(w in lower_labels for w in ("performance", "regression", "perf"))
+            or bool(RE_ISSUE_PERF_SIGNAL.search(title))
+        )
+
+        # 1. Active substantive discussions candidate
+        if substantive_comments_win:
+            participants_set: set[str] = set()
+            has_maint = False
+            for c in substantive_comments_win:
+                c_login = (c.get("author") or {}).get("login") or ""
+                c_assoc = c.get("authorAssociation") or ""
+                if c_login:
+                    participants_set.add(c_login)
+                if is_maintainer(c_login, c_assoc):
+                    has_maint = True
+            participants = sorted(participants_set)
+            latest_c = max(substantive_comments_win, key=lambda x: x.get("createdAt") or "")
+            latest_c_author = (latest_c.get("author") or {}).get("login") or "ghost"
+            latest_c_at = latest_c.get("createdAt") or updated_at
+            latest_c_excerpt = clean_excerpt(latest_c.get("bodyText") or "", max_len=220)
+
+            score = (
+                len(substantive_comments_win) * 3
+                + len(participants) * 2
+                + (2 if has_maint else 0)
+                + prio_bonus_map.get(priority, 0)
+                + (1 if effective_state == "open" else 0)
+            )
+            item = {
                 "number": num,
-                "title": item.get("title") or "",
-                "url": item.get("html_url") or "",
-                "state": item.get("state") or "open",
-                "priority": prio,
-                "comments": comments,
-                "updated_at": item.get("updated_at") or "",
+                "title": title,
+                "url": url,
+                "state": effective_state,
+                "state_reason": effective_reason,
+                "priority": priority,
+                "labels": clean_labels[:8],
+                "domain": domain,
+                "provider": provider,
+                "author": author,
+                "created_at": created_at,
+                "updated_at": latest_c_at if updated_dt > until_dt else updated_at,
+                "comments_in_window": len(human_comments_win),
+                "substantive_comments_in_window": len(substantive_comments_win),
+                "total_comments": total_comments,
+                "reactions": reactions,
+                "participants": participants,
+                "has_maintainer_reply": has_maint,
+                "is_rust_related": is_rust_issue,
+                "is_perf_or_regression": is_perf_reg,
+                "latest_comment_author": latest_c_author,
+                "latest_comment_at": latest_c_at,
+                "latest_comment_excerpt": latest_c_excerpt,
                 "summary_zh": "",
             }
+            sort_key = (
+                score,
+                len(substantive_comments_win),
+                len(participants),
+                prio_rank.get(priority, 0),
+                total_comments,
+                latest_c_at,
+            )
+            active_candidates.append((sort_key, item))
 
-    # Rank: P0 > P1 > open > comment count > updated_at
-    prio_rank = {"p0": 3, "p1": 2, "p2": 1, "": 0}
-    hot_issues = sorted(
-        hot_by_num.values(),
-        key=lambda it: (
-            prio_rank.get(it["priority"], 0),
-            1 if it["state"] == "open" else 0,
-            it["comments"],
-            it["updated_at"],
+        # 2. Newly opened notable issues candidate
+        if created_in_window:
+            new_item = {
+                "number": num,
+                "title": title,
+                "url": url,
+                "state": effective_state,
+                "priority": priority,
+                "kind": kind,
+                "domain": domain,
+                "provider": provider,
+                "labels": clean_labels[:8],
+                "author": author,
+                "created_at": created_at,
+                "comments": total_comments,
+                "is_rust_related": is_rust_issue,
+                "summary_zh": "",
+            }
+            new_sort_key = (
+                1 if effective_state == "open" else 0,
+                prio_rank.get(priority, 0),
+                1 if (is_rust_issue or is_perf_reg) else 0,
+                1 if domain in {"auth", "spend-budgets", "routing", "platform", "mcp-gateway"} else 0,
+                total_comments,
+                reactions,
+                created_at,
+            )
+            new_candidates.append((new_sort_key, new_item))
+
+        # 3. Resolved issues candidate
+        if closed_in_window:
+            # Find closing/maintainer comment near closed_at (including merge-close notices!)
+            resolved_by = ""
+            resolution_excerpt = ""
+            if comments_up_to_until:
+                maint_comments = [
+                    c for c in comments_up_to_until
+                    if is_maintainer(
+                        (c.get("author") or {}).get("login") or "",
+                        c.get("authorAssociation") or "",
+                    )
+                ]
+                chosen_c = maint_comments[-1] if maint_comments else comments_up_to_until[-1]
+                resolved_by = (chosen_c.get("author") or {}).get("login") or ""
+                resolution_excerpt = clean_excerpt(chosen_c.get("bodyText") or "", max_len=200)
+
+            res_item = {
+                "number": num,
+                "title": title,
+                "url": url,
+                "state_reason": (state_reason or "COMPLETED").upper(),
+                "priority": priority,
+                "domain": domain,
+                "labels": clean_labels[:8],
+                "created_at": created_at,
+                "closed_at": closed_at,
+                "total_comments": total_comments,
+                "resolved_by": resolved_by,
+                "resolution_excerpt": resolution_excerpt,
+                "summary_zh": "",
+            }
+            res_sort_key = (
+                1 if (state_reason or "COMPLETED").upper() != "NOT_PLANNED" else 0,
+                prio_rank.get(priority, 0),
+                total_comments,
+                reactions,
+                closed_at,
+            )
+            resolved_candidates.append((res_sort_key, res_item))
+
+    active_candidates.sort(key=lambda pair: pair[0], reverse=True)
+    new_candidates.sort(key=lambda pair: pair[0], reverse=True)
+    resolved_candidates.sort(key=lambda pair: pair[0], reverse=True)
+
+    active_issue_discussions = [item for _, item in active_candidates[:15]]
+    new_notable_issues = [item for _, item in new_candidates[:10]]
+    resolved_issues = [item for _, item in resolved_candidates[:12]]
+
+    # Backward-compatible `hot_issues` (top 12): prioritize open P0/P1 + top active discussions + notable new
+    hot_by_num: dict[int, dict[str, Any]] = {}
+    for it in active_issue_discussions:
+        hot_by_num[it["number"]] = {
+            "number": it["number"],
+            "title": it["title"],
+            "url": it["url"],
+            "state": it["state"],
+            "priority": it["priority"],
+            "comments": it["total_comments"],
+            "updated_at": it["updated_at"],
+            "summary_zh": "",
+            "_score": (
+                prio_rank.get(it["priority"], 0),
+                1 if it["state"] == "open" else 0,
+                it["substantive_comments_in_window"],
+                it["total_comments"],
+                it["updated_at"],
+            ),
+        }
+    for it in new_notable_issues:
+        if it["number"] in hot_by_num:
+            continue
+        if it["priority"] in ("p0", "p1") or len(hot_by_num) < 12:
+            hot_by_num[it["number"]] = {
+                "number": it["number"],
+                "title": it["title"],
+                "url": it["url"],
+                "state": it["state"],
+                "priority": it["priority"],
+                "comments": it["comments"],
+                "updated_at": it["created_at"],
+                "summary_zh": "",
+                "_score": (
+                    prio_rank.get(it["priority"], 0),
+                    1 if it["state"] == "open" else 0,
+                    0,
+                    it["comments"],
+                    it["created_at"],
+                ),
+            }
+
+    hot_sorted = sorted(hot_by_num.values(), key=lambda x: x["_score"], reverse=True)[:12]
+    hot_issues = [
+        {k: v for k, v in item.items() if k != "_score"}
+        for item in hot_sorted
+    ]
+
+    issue_breakdown = {
+        "by_kind": {k: int(kind_counter.get(k, 0)) for k in ("bug", "feature", "regression", "other")},
+        "by_priority": {p: int(prio_counter[p]) for p in ("p0", "p1", "p2", "p3") if prio_counter.get(p)},
+        "by_domain": dict(domain_counter.most_common(12)),
+        "by_provider": dict(provider_counter.most_common(10)),
+    }
+
+    return {
+        "issues_created": issues_created,
+        "issues_updated": issues_updated,
+        "issues_closed": issues_closed,
+        "issues_closed_completed": issues_closed_completed,
+        "issues_closed_not_planned": issues_closed_not_planned,
+        "issues_active_commented": issues_active_commented,
+        "issues_substantive_discussions": issues_substantive_discussions,
+        "issue_comments_in_window": issue_comments_in_window,
+        "issue_breakdown": issue_breakdown,
+        "active_issue_discussions": active_issue_discussions,
+        "new_notable_issues": new_notable_issues,
+        "resolved_issues": resolved_issues,
+        "hot_issues": hot_issues,
+    }
+
+
+def build_day_discussions(
+    all_discussions: list[dict[str, Any]],
+    since_dt: datetime,
+    until_dt: datetime,
+) -> tuple[list[dict[str, Any]], int]:
+    """Build enriched per-day GitHub Discussions list + active discussions count."""
+    recent_cutoff = until_dt - timedelta(days=7)
+    out: list[dict[str, Any]] = []
+    active_count = 0
+
+    for d in all_discussions:
+        num = int(d.get("number") or 0)
+        if num == 0:
+            continue
+        created_at = d.get("createdAt") or ""
+        updated_at = d.get("updatedAt") or created_at
+        if created_at and parse_iso_utc(created_at) > until_dt:
+            continue
+
+        cat_name = (d.get("category") or {}).get("name") or ""
+        author = (d.get("author") or {}).get("login") or "ghost"
+        author_assoc = d.get("authorAssociation") or ""
+        total_comments = int((d.get("comments") or {}).get("totalCount") or 0)
+        upvotes = int(d.get("upvoteCount") or 0)
+        is_answered = bool(d.get("isAnswered"))
+        is_pinned_rust = num == RUST_MIGRATION_DISCUSSION_NUMBER
+        is_new_in_window = bool(created_at) and (since_dt <= parse_iso_utc(created_at) <= until_dt)
+
+        # Flatten comments and nested replies
+        all_replies: list[dict[str, Any]] = []
+        for c in (d.get("comments") or {}).get("nodes") or []:
+            if not c:
+                continue
+            all_replies.append(c)
+            for r in (c.get("replies") or {}).get("nodes") or []:
+                if r:
+                    all_replies.append(r)
+
+        comments_in_window = 0
+        has_maint_reply = is_maintainer(author, author_assoc)
+        valid_replies_until: list[dict[str, Any]] = []
+
+        for rep in all_replies:
+            r_at = rep.get("createdAt") or ""
+            r_login = (rep.get("author") or {}).get("login") or ""
+            r_assoc = rep.get("authorAssociation") or ""
+            if is_bot_login(r_login):
+                continue
+            if r_at:
+                r_dt = parse_iso_utc(r_at)
+                if r_dt > until_dt:
+                    continue
+                valid_replies_until.append(rep)
+                if since_dt <= r_dt <= until_dt:
+                    comments_in_window += 1
+            if is_maintainer(r_login, r_assoc):
+                has_maint_reply = True
+
+        ans = d.get("answer")
+        if ans and ans.get("createdAt") and parse_iso_utc(ans["createdAt"]) <= until_dt:
+            ans_login = (ans.get("author") or {}).get("login") or ""
+            if is_maintainer(ans_login):
+                has_maint_reply = True
+
+        is_active = is_new_in_window or comments_in_window > 0
+        if is_active:
+            active_count += 1
+
+        # Determine effective updated_at <= until_dt
+        if valid_replies_until:
+            latest_rep = max(valid_replies_until, key=lambda x: x.get("createdAt") or "")
+            latest_reply_author = (latest_rep.get("author") or {}).get("login") or "ghost"
+            latest_reply_at = latest_rep.get("createdAt") or created_at
+            latest_reply_excerpt = clean_excerpt(latest_rep.get("bodyText") or "", max_len=220)
+        else:
+            latest_reply_author = author
+            latest_reply_at = created_at or updated_at
+            latest_reply_excerpt = clean_excerpt(d.get("bodyText") or "", max_len=220)
+
+        eff_updated_at = updated_at
+        if updated_at and parse_iso_utc(updated_at) > until_dt:
+            eff_updated_at = latest_reply_at or created_at
+
+        is_recent_context = bool(eff_updated_at) and (parse_iso_utc(eff_updated_at) >= recent_cutoff)
+        is_announcement = cat_name.lower() == "announcements"
+
+        if not (is_active or is_pinned_rust or is_recent_context or is_announcement):
+            continue
+        title_str = (d.get("title") or "").strip()
+        if not is_active and not is_pinned_rust and title_str.lower().startswith("[withdrawn]"):
+            continue
+
+        out.append(
+            {
+                "number": num,
+                "title": title_str,
+                "category": cat_name,
+                "url": d.get("url") or f"https://github.com/{REPO_FULL}/discussions/{num}",
+                "author": author,
+                "created_at": created_at,
+                "updated_at": eff_updated_at,
+                "comments": total_comments,
+                "comments_in_window": comments_in_window,
+                "upvotes": upvotes,
+                "is_answered": is_answered,
+                "is_new_in_window": is_new_in_window,
+                "is_pinned_rust": is_pinned_rust,
+                "has_maintainer_reply": has_maint_reply,
+                "latest_reply_author": latest_reply_author,
+                "latest_reply_at": latest_reply_at,
+                "latest_reply_excerpt": latest_reply_excerpt,
+                "summary_zh": "",
+            }
+        )
+
+    out.sort(
+        key=lambda item: (
+            1 if (item["is_new_in_window"] or item["comments_in_window"] > 0) else 0,
+            1 if item["is_pinned_rust"] else 0,
+            item["comments_in_window"],
+            1 if item["has_maintainer_reply"] else 0,
+            item["upvotes"] + item["comments"],
+            item["updated_at"],
         ),
         reverse=True,
-    )[:12]
+    )
+    return out[:12], active_count
 
-    return issues_created, issues_updated, hot_issues
+
+def build_day_lens_issues(
+    lens_issues_all: list[dict[str, Any]],
+    since_dt: datetime,
+    until_dt: datetime,
+) -> tuple[list[dict[str, Any]], int]:
+    """Build `lens.recent_issues` (14-day window up to until_dt) and active count."""
+    cutoff_14d = until_dt - timedelta(days=14)
+    out: list[dict[str, Any]] = []
+    active_count = 0
+
+    for node in lens_issues_all:
+        num = int(node["number"])
+        created_at = node.get("createdAt") or ""
+        updated_at = node.get("updatedAt") or created_at
+        if not created_at or parse_iso_utc(created_at) > until_dt:
+            continue
+
+        comment_nodes = [c for c in ((node.get("comments") or {}).get("nodes") or []) if c]
+        comments_in_window = 0
+        valid_until: list[dict[str, Any]] = []
+        for c in comment_nodes:
+            c_at = c.get("createdAt") or ""
+            c_login = (c.get("author") or {}).get("login") or ""
+            if is_bot_login(c_login) or not c_at:
+                continue
+            c_dt = parse_iso_utc(c_at)
+            if c_dt <= until_dt:
+                valid_until.append(c)
+                if since_dt <= c_dt <= until_dt:
+                    comments_in_window += 1
+
+        created_in_window = since_dt <= parse_iso_utc(created_at) <= until_dt
+        if created_in_window or comments_in_window > 0:
+            active_count += 1
+
+        eff_updated = updated_at
+        if updated_at and parse_iso_utc(updated_at) > until_dt:
+            eff_updated = valid_until[-1]["createdAt"] if valid_until else created_at
+
+        if not (created_in_window or comments_in_window > 0 or parse_iso_utc(eff_updated) >= cutoff_14d):
+            continue
+
+        latest_excerpt = clean_excerpt(valid_until[-1].get("bodyText") or "", 200) if valid_until else ""
+        out.append(
+            {
+                "number": num,
+                "title": node.get("title") or "",
+                "url": node.get("url") or f"https://github.com/{LENS_FULL}/issues/{num}",
+                "state": (node.get("state") or "OPEN").lower(),
+                "author": (node.get("author") or {}).get("login") or "ghost",
+                "created_at": created_at,
+                "updated_at": eff_updated,
+                "comments": int((node.get("comments") or {}).get("totalCount") or 0),
+                "comments_in_window": comments_in_window,
+                "latest_comment_excerpt": latest_excerpt,
+                "summary_zh": "",
+            }
+        )
+
+    out.sort(key=lambda x: (1 if x["comments_in_window"] > 0 else 0, x["updated_at"]), reverse=True)
+    return out[:10], active_count
+
+
+def build_day_official_blog(
+    blog_bundle: dict[str, Any],
+    since_dt: datetime,
+    until_dt: datetime,
+) -> dict[str, Any]:
+    """Build per-day `official_blog` object temporally scoped to [since_dt, until_dt]."""
+    cutoff_30d = until_dt - timedelta(days=30)
+    posts_out: list[dict[str, Any]] = []
+    new_count = 0
+    updated_count = 0
+
+    for raw in blog_bundle.get("posts") or []:
+        pub_at = raw.get("published_at") or ""
+        added_at = raw.get("_added_commit_at") or ""
+        merged_at = added_at or pub_at
+        if not merged_at:
+            continue
+
+        pub_dt = parse_iso_utc(pub_at) if pub_at else parse_iso_utc(merged_at)
+        merged_dt = parse_iso_utc(merged_at)
+
+        # Temporal guard: do not leak posts that were not live yet at until_dt
+        live_dt = merged_dt if added_at else pub_dt
+        if live_dt > until_dt:
+            continue
+
+        # Determine modifications up to until_dt
+        mods_until = [
+            m for m in (raw.get("_modified_commits") or [])
+            if m.get("date") and parse_iso_utc(m["date"]) <= until_dt
+        ]
+        mods_in_win = [
+            m for m in mods_until
+            if since_dt <= parse_iso_utc(m["date"]) <= until_dt
+        ]
+
+        if added_at:
+            is_new = since_dt <= merged_dt <= until_dt
+        else:
+            is_new = since_dt <= pub_dt <= until_dt
+
+        # If a post was newly added AND tweaked in the same day, count as new (not double-counted as updated)
+        is_updated = bool(mods_in_win) and not is_new
+
+        latest_mod_at = max((m["date"] for m in mods_until), default="")
+        sort_candidates = [ts for ts in (pub_at, merged_at, latest_mod_at) if ts]
+        effective_updated_at = max(sort_candidates) if sort_candidates else merged_at
+        publish_or_merge_dt = max(pub_dt, merged_dt)
+
+        # Keep rolling 30-day posts (by max(merged_at, published_at)) OR anything newly published/updated in window
+        if not (is_new or is_updated or publish_or_merge_dt >= cutoff_30d):
+            continue
+
+        if is_new:
+            new_count += 1
+        if is_updated:
+            updated_count += 1
+
+        tags = list(raw.get("tags") or [])
+        lower_tags = {t.lower() for t in tags}
+        slug = raw.get("slug") or ""
+        title = raw.get("title") or ""
+        is_rust_related = bool(
+            lower_tags & {"rust", "rust-migration", "lens"}
+            or "rust" in slug.lower()
+            or "lens" in slug.lower()
+            or re.search(r"\b(rust|lens)\b", title, re.IGNORECASE)
+        )
+
+        # Use modifying PR number if post was updated in window and didn't have an added PR in window
+        pr_num = raw.get("pr_number")
+        if is_updated and mods_in_win:
+            latest_win_mod = max(mods_in_win, key=lambda x: x["date"])
+            if latest_win_mod.get("pr_number"):
+                pr_num = latest_win_mod["pr_number"]
+
+        posts_out.append(
+            {
+                "slug": slug,
+                "title": title,
+                "title_zh": raw.get("title_zh") or "",
+                "url": raw.get("url") or f"https://docs.litellm.ai/blog/{slug}",
+                "source_path": raw.get("source_path") or "",
+                "published_at": pub_at or merged_at,
+                "merged_at": merged_at,
+                "updated_at": effective_updated_at,
+                "is_new_in_window": is_new,
+                "is_updated_in_window": is_updated,
+                "is_rust_related": is_rust_related,
+                "authors": list(raw.get("authors") or []),
+                "tags": tags,
+                "description": raw.get("description") or "",
+                "summary_zh": raw.get("summary_zh") or "",
+                "pr_number": pr_num,
+            }
+        )
+
+    # Sort newest-first: in-window new/updated first, then max(merged_at, published_at) desc
+    posts_out.sort(
+        key=lambda p: (
+            1 if p["is_new_in_window"] else 0,
+            1 if p["is_updated_in_window"] else 0,
+            max(p["merged_at"], p["published_at"]),
+        ),
+        reverse=True,
+    )
+    posts_out = posts_out[:20]
+
+    # Filter curated changelog items <= until_dt
+    changelog_out: list[dict[str, Any]] = []
+    for item in blog_bundle.get("curated_changelog") or []:
+        p_at = item.get("published_at") or ""
+        if p_at and parse_iso_utc(p_at) > until_dt:
+            continue
+        changelog_out.append(dict(item))
+    changelog_out = changelog_out[:10]
+
+    # Filter official GitHub Discussions Announcements <= until_dt
+    ann_out: list[dict[str, Any]] = []
+    for n in blog_bundle.get("announcements") or []:
+        c_at = n.get("createdAt") or ""
+        if c_at and parse_iso_utc(c_at) > until_dt:
+            continue
+        u_at = n.get("updatedAt") or c_at
+        if u_at and parse_iso_utc(u_at) > until_dt:
+            u_at = c_at
+        ann_out.append(
+            {
+                "number": int(n["number"]),
+                "title": n.get("title") or "",
+                "author": (n.get("author") or {}).get("login") or "ghost",
+                "created_at": c_at,
+                "updated_at": u_at,
+                "comments": int((n.get("comments") or {}).get("totalCount") or 0),
+                "upvotes": int(n.get("upvoteCount") or 0),
+                "url": n.get("url") or f"https://github.com/{REPO_FULL}/discussions/{n['number']}",
+                "summary_zh": "",
+            }
+        )
+    ann_out.sort(key=lambda a: a["updated_at"], reverse=True)
+    ann_out = ann_out[:10]
+
+    return {
+        "source_repo": DOCS_FULL,
+        "feed_url": BLOG_ATOM_URL,
+        "changelog_feed_url": CHANGELOG_RSS_URL,
+        "new_in_window_count": new_count,
+        "updated_in_window_count": updated_count,
+        "posts": posts_out,
+        "recent_curated_changelog": changelog_out,
+        "announcement_discussions": ann_out,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1235,10 +2775,10 @@ def fetch_day_issues(
 # ---------------------------------------------------------------------------
 
 
-def build_default_narratives(report: dict[str, Any]) -> tuple[str, list[str], str]:
+def build_default_narratives(report: dict[str, Any]) -> tuple[str, list[str], str, str]:
     """
     Generate crisp, fluent, factual Chinese headline_zh, executive_summary_zh,
-    and rust_spotlight_zh when ai_enriched is False.
+    rust_spotlight_zh, and community_pulse_zh when ai_enriched is False.
     """
     stats = report["stats"]
     releases = report["releases"]
@@ -1249,6 +2789,7 @@ def build_default_narratives(report: dict[str, Any]) -> tuple[str, list[str], st
     security = report["security_items"]
     community = report["community"]
     lens = report["lens"]
+    official_blog = report.get("official_blog") or {}
 
     # --- 1. headline_zh ---
     top_cats = [c for c in categories if c["count"] > 0][:2]
@@ -1347,16 +2888,30 @@ def build_default_narratives(report: dict[str, Any]) -> tuple[str, list[str], st
             sec_parts.append(f"{adv_count} 条 GitHub 安全公告（GHSA）")
         summary_bullets.append("安全与兼容性：" + "；".join(sec_parts) + "。")
 
-    # Community & Lens bullet
-    p01 = [i for i in community.get("hot_issues") or [] if i.get("priority") in ("p0", "p1")]
+    # Community & Issue Dynamics bullet
+    top_active = community.get("active_issue_discussions") or []
+    top_issue_refs = "、".join(f"#{i['number']}" for i in top_active[:3])
     lens_str = (
-        f"伴随 Rust 仓库 BerriAI/lens 合入 {stats['lens_merged_prs']} 个 PR、新开 {stats['lens_open_prs_new']} 个 PR。"
+        f"伴随 Rust 仓库 BerriAI/lens 合入 {stats['lens_merged_prs']} 个 PR、新开 {stats['lens_open_prs_new']} 个 PR"
+        + (f"、活跃 Issue {stats.get('lens_issues_active', 0)} 个。" if stats.get("lens_issues_active", 0) else "。")
     )
     summary_bullets.append(
-        f"社区活跃度：新建 Issue {stats['issues_created']} 个、更新 {stats['issues_updated']} 个"
-        + (f"（含 {len(p01)} 个活跃 P0/P1 高优问题）" if p01 else "")
-        + f"；{lens_str}"
+        f"Issue 讨论脉搏：新建 {stats['issues_created']} / 关闭 {stats.get('issues_closed', 0)} / "
+        f"实质讨论 {stats.get('issues_substantive_discussions', 0)} 个（窗口评论 {stats.get('issue_comments_in_window', 0)} 条"
+        + (f"，高热议题 {top_issue_refs}" if top_issue_refs else "")
+        + f"），活跃 Discussion {stats.get('discussions_active', 0)} 个；{lens_str}"
     )
+
+    # Official Blog bullet (when new or updated posts exist in window)
+    new_blog_posts = [p for p in (official_blog.get("posts") or []) if p.get("is_new_in_window") or p.get("is_updated_in_window")]
+    if new_blog_posts:
+        blog_refs = "；".join(
+            f"《{p['title']}》" + (f"（PR #{p['pr_number']}）" if p.get("pr_number") else "")
+            for p in new_blog_posts[:2]
+        )
+        summary_bullets.append(
+            f"官方博客动态：本窗口新发 {stats.get('blog_posts_new', 0)} 篇、更新 {stats.get('blog_posts_updated', 0)} 篇 — {blog_refs}。"
+        )
 
     # --- 3. rust_spotlight_zh ---
     if stats["rust_total_prs"] == 0:
@@ -1392,7 +2947,29 @@ def build_default_narratives(report: dict[str, Any]) -> tuple[str, list[str], st
         )
         rust_spotlight_zh = "".join(spotlight_parts)
 
-    return headline_zh, summary_bullets, rust_spotlight_zh
+    # --- 4. community_pulse_zh ---
+    bd = community.get("issue_breakdown") or {}
+    by_dom = bd.get("by_domain") or {}
+    top_dom_txt = "、".join(f"{k}（{v}）" for k, v in list(by_dom.items())[:4])
+    pulse_parts = [
+        f"本统计窗口内社区共新建 Issue {stats['issues_created']} 个、关闭 {stats.get('issues_closed', 0)} 个"
+        f"（已完成 {community.get('issues_closed_completed', 0)} / 未计划 {community.get('issues_closed_not_planned', 0)}），"
+        f"共产生 {stats.get('issue_comments_in_window', 0)} 条人工评论，过滤模板化合入通知后沉淀出 "
+        f"{stats.get('issues_substantive_discussions', 0)} 个实质讨论线程。"
+    ]
+    if top_dom_txt:
+        pulse_parts.append(f"新建议题主要集中在 {top_dom_txt}。")
+    if top_active:
+        top_desc = "；".join(
+            f"#{it['number']}（+{it['substantive_comments_in_window']} 评/{len(it['participants'])} 人）"
+            for it in top_active[:3]
+        )
+        pulse_parts.append(f"讨论最活跃的议题包括 {top_desc}。")
+    if stats.get("discussions_active", 0) > 0:
+        pulse_parts.append(f"GitHub Discussions 共有 {stats['discussions_active']} 个活跃主题。")
+    community_pulse_zh = "".join(pulse_parts)
+
+    return headline_zh, summary_bullets, rust_spotlight_zh, community_pulse_zh
 
 
 def build_category_highlights_zh(cat_id: str, cat_prs: list[dict[str, Any]]) -> list[str]:
@@ -1429,13 +3006,13 @@ def build_day_report(
     all_merged_prs: list[dict[str, Any]],
     all_releases: list[dict[str, Any]],
     all_advisories: list[dict[str, Any]],
+    all_issues: list[dict[str, Any]],
     all_discussions: list[dict[str, Any]],
     lens_merged_all: list[dict[str, Any]],
     lens_open_all: list[dict[str, Any]],
+    lens_issues_all: list[dict[str, Any]],
     lens_latest_release: dict[str, Any] | None,
-    issues_created: int,
-    issues_updated: int,
-    hot_issues: list[dict[str, Any]],
+    blog_bundle: dict[str, Any],
     main_rust_commits: list[dict[str, Any]],
 ) -> dict[str, Any]:
     since_dt = parse_iso_utc(since_iso)
@@ -1721,36 +3298,12 @@ def build_day_report(
                 }
             )
 
-    # --- Discussions (updated in window + recent Announcements + pinned #48869) ---
-    day_discussions: list[dict[str, Any]] = []
-    for d in all_discussions:
-        upd = d.get("updatedAt") or ""
-        cat_name = (d.get("category") or {}).get("name") or ""
-        num = int(d.get("number") or 0)
-        in_window = bool(upd) and (since_dt <= parse_iso_utc(upd) <= until_dt)
-        is_pinned_rust = num == RUST_MIGRATION_DISCUSSION_NUMBER
-        is_recent_announcement = cat_name.lower() == "announcements" and bool(upd) and parse_iso_utc(upd) <= until_dt
-        if in_window or is_pinned_rust or is_recent_announcement:
-            day_discussions.append(
-                {
-                    "number": num,
-                    "title": d.get("title") or "",
-                    "category": cat_name,
-                    "url": d.get("url") or "",
-                    "comments": int((d.get("comments") or {}).get("totalCount") or 0),
-                    "updated_at": upd,
-                }
-            )
-    # Sort: in-window first, then pinned Rust migration, then newest updatedAt
-    day_discussions.sort(
-        key=lambda d: (
-            1 if (d["updated_at"] and since_dt <= parse_iso_utc(d["updated_at"]) <= until_dt) else 0,
-            1 if d["number"] == RUST_MIGRATION_DISCUSSION_NUMBER else 0,
-            d["updated_at"],
-        ),
-        reverse=True,
-    )
-    day_discussions = day_discussions[:10]
+    # --- Community Issue Dynamics & Rich Discussions ---
+    issues_day = build_day_community_issues(all_issues, since_dt, until_dt)
+    day_discussions, discussions_active = build_day_discussions(all_discussions, since_dt, until_dt)
+
+    # --- Official Blog & Curated Changelog ---
+    official_blog = build_day_official_blog(blog_bundle, since_dt, until_dt)
 
     # --- BerriAI/lens companion repo ---
     lens_merged_day: list[dict[str, Any]] = []
@@ -1788,6 +3341,8 @@ def build_day_report(
                 "rust_files_count": rs_count,
             }
         )
+
+    lens_recent_issues, lens_issues_active = build_day_lens_issues(lens_issues_all, since_dt, until_dt)
 
     # --- Cross-check main branch litellm/rust commits ---
     day_main_rust_commits = [
@@ -1827,10 +3382,19 @@ def build_day_report(
         "rust_deletions": rust_del_total,
         "breaking_changes": len(breaking_changes),
         "security_fixes": len(security_items),
-        "issues_created": issues_created,
-        "issues_updated": issues_updated,
+        "issues_created": issues_day["issues_created"],
+        "issues_updated": issues_day["issues_updated"],
+        "issues_closed": issues_day["issues_closed"],
+        "issues_active_commented": issues_day["issues_active_commented"],
+        "issues_substantive_discussions": issues_day["issues_substantive_discussions"],
+        "issue_comments_in_window": issues_day["issue_comments_in_window"],
+        "discussions_active": discussions_active,
         "lens_merged_prs": len(lens_merged_day),
         "lens_open_prs_new": len(lens_open_day),
+        "lens_issues_active": lens_issues_active,
+        "blog_posts_new": official_blog["new_in_window_count"],
+        "blog_posts_updated": official_blog["updated_in_window_count"],
+        "blog_posts_recent": len(official_blog["posts"]),
     }
 
     report: dict[str, Any] = {
@@ -1853,25 +3417,143 @@ def build_day_report(
         "breaking_changes": breaking_changes,
         "security_items": security_items,
         "community": {
-            "issues_created": issues_created,
-            "issues_updated": issues_updated,
-            "hot_issues": hot_issues,
+            "issues_created": issues_day["issues_created"],
+            "issues_updated": issues_day["issues_updated"],
+            "issues_closed": issues_day["issues_closed"],
+            "issues_closed_completed": issues_day["issues_closed_completed"],
+            "issues_closed_not_planned": issues_day["issues_closed_not_planned"],
+            "issues_active_commented": issues_day["issues_active_commented"],
+            "issues_substantive_discussions": issues_day["issues_substantive_discussions"],
+            "issue_comments_in_window": issues_day["issue_comments_in_window"],
+            "issue_breakdown": issues_day["issue_breakdown"],
+            "community_pulse_zh": "",
+            "active_issue_discussions": issues_day["active_issue_discussions"],
+            "new_notable_issues": issues_day["new_notable_issues"],
+            "resolved_issues": issues_day["resolved_issues"],
+            "hot_issues": issues_day["hot_issues"],
             "discussions": day_discussions,
             "security_advisories": day_advisories,
         },
+        "official_blog": official_blog,
         "lens": {
             "repo": LENS_FULL,
             "merged_prs": lens_merged_day,
             "new_open_prs": lens_open_day,
             "latest_release": lens_latest_release,
+            "recent_issues": lens_recent_issues,
         },
     }
 
-    headline_zh, exec_summary, rust_spotlight = build_default_narratives(report)
+    headline_zh, exec_summary, rust_spotlight, community_pulse_zh = build_default_narratives(report)
     report["headline_zh"] = headline_zh
     report["executive_summary_zh"] = exec_summary
     report["rust_spotlight_zh"] = rust_spotlight
+    report["community"]["community_pulse_zh"] = community_pulse_zh
     return report
+
+
+# ---------------------------------------------------------------------------
+# AI-Enrichment Preservation Helper (Safe Re-Collection)
+# ---------------------------------------------------------------------------
+
+
+def merge_existing_enrichment(report: dict[str, Any], existing_path: Path) -> bool:
+    """
+    Preserve existing AI-enriched Chinese fields when re-collecting a date JSON.
+    Returns True if an AI-enriched existing report was merged.
+    """
+    if not existing_path.exists():
+        return False
+    try:
+        with existing_path.open("r", encoding="utf-8") as fh:
+            old = json.load(fh)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [warn] Could not load existing report {existing_path} for merge: {exc}", file=sys.stderr)
+        return False
+
+    old_enriched = bool(old.get("ai_enriched"))
+    if old_enriched:
+        report["ai_enriched"] = True
+        if old.get("headline_zh"):
+            report["headline_zh"] = old["headline_zh"]
+        if old.get("executive_summary_zh"):
+            report["executive_summary_zh"] = list(old["executive_summary_zh"])
+        if old.get("rust_spotlight_zh"):
+            report["rust_spotlight_zh"] = old["rust_spotlight_zh"]
+        old_pulse = (old.get("community") or {}).get("community_pulse_zh")
+        if old_pulse:
+            report["community"]["community_pulse_zh"] = old_pulse
+
+        old_cat_hl = {
+            c["id"]: c.get("highlights_zh")
+            for c in (old.get("categories") or [])
+            if c.get("id") and c.get("highlights_zh")
+        }
+        for c in report.get("categories") or []:
+            if c["id"] in old_cat_hl:
+                c["highlights_zh"] = list(old_cat_hl[c["id"]])
+
+    def _merge_by_key(
+        new_items: list[dict[str, Any]],
+        old_items: list[dict[str, Any]],
+        key_fn: Any,
+        fields: tuple[str, ...] = ("summary_zh",),
+    ) -> None:
+        old_map: dict[Any, dict[str, Any]] = {}
+        for oi in old_items:
+            k = key_fn(oi)
+            if k is not None:
+                old_map[k] = oi
+        for ni in new_items:
+            k = key_fn(ni)
+            if k in old_map:
+                for fld in fields:
+                    val = old_map[k].get(fld)
+                    if val:
+                        ni[fld] = val
+
+    _merge_by_key(report.get("releases") or [], old.get("releases") or [], lambda x: x.get("tag"))
+    _merge_by_key(report.get("rust_changes") or [], old.get("rust_changes") or [], lambda x: x.get("number"))
+    _merge_by_key(report.get("prs") or [], old.get("prs") or [], lambda x: x.get("number"))
+    _merge_by_key(
+        report.get("breaking_changes") or [],
+        old.get("breaking_changes") or [],
+        lambda x: x.get("number") if x.get("number") else x.get("title"),
+    )
+    _merge_by_key(report.get("security_items") or [], old.get("security_items") or [], lambda x: x.get("number"))
+
+    old_comm = old.get("community") or {}
+    new_comm = report.get("community") or {}
+    for list_key in ("active_issue_discussions", "new_notable_issues", "resolved_issues", "hot_issues", "discussions"):
+        _merge_by_key(
+            new_comm.get(list_key) or [],
+            old_comm.get(list_key) or [],
+            lambda x: x.get("number"),
+        )
+
+    old_lens = old.get("lens") or {}
+    new_lens = report.get("lens") or {}
+    _merge_by_key(
+        new_lens.get("recent_issues") or [],
+        old_lens.get("recent_issues") or [],
+        lambda x: x.get("number"),
+    )
+
+    old_blog = old.get("official_blog") or {}
+    new_blog = report.get("official_blog") or {}
+    _merge_by_key(
+        new_blog.get("posts") or [],
+        old_blog.get("posts") or [],
+        lambda x: x.get("slug"),
+        fields=("title_zh", "summary_zh"),
+    )
+    _merge_by_key(
+        new_blog.get("announcement_discussions") or [],
+        old_blog.get("announcement_discussions") or [],
+        lambda x: x.get("number"),
+    )
+
+    return old_enriched
 
 
 # ---------------------------------------------------------------------------
@@ -1928,11 +3610,23 @@ def render_markdown(report: dict[str, Any]) -> str:
     lines.append(
         f"| 安全与破坏性变更 | {st['security_fixes'] + st['breaking_changes']} | 破坏性/需关注 {st['breaking_changes']} / 安全修复 {st['security_fixes']} |"
     )
+    if "issues_substantive_discussions" in st:
+        lines.append(
+            f"| Issue 动态讨论 | {st['issues_created']} / {st.get('issues_closed', 0)} / {st['issues_substantive_discussions']} | "
+            f"新建 / 关闭 / 实质讨论（窗口评论 {st.get('issue_comments_in_window', 0)} 条，活跃 Discussion {st.get('discussions_active', 0)}） |"
+        )
+    else:
+        lines.append(
+            f"| 社区 Issue 活跃度 | {st['issues_created']} / {st['issues_updated']} | 新建 / 更新 |"
+        )
+    if "blog_posts_recent" in st:
+        lines.append(
+            f"| 官方博客与公告 | {st.get('blog_posts_new', 0)} / {st.get('blog_posts_updated', 0)} | "
+            f"本窗口新发 / 更新（近 30 天共 {st['blog_posts_recent']} 篇） |"
+        )
+    lens_iss_note = f" / 活跃 Issue {st['lens_issues_active']}" if st.get("lens_issues_active") else ""
     lines.append(
-        f"| 社区 Issue 活跃度 | {st['issues_created']} / {st['issues_updated']} | 新建 / 更新 |"
-    )
-    lines.append(
-        f"| BerriAI/lens（伴随 Rust 仓库） | {st['lens_merged_prs']} / {st['lens_open_prs_new']} | 合入 PR / 新开 PR |"
+        f"| BerriAI/lens（伴随 Rust 仓库） | {st['lens_merged_prs']} / {st['lens_open_prs_new']} | 合入 PR / 新开 PR{lens_iss_note} |"
     )
     lines.append("")
 
@@ -2025,7 +3719,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append(f"- 最新 Release：[{lr['tag']}]({lr.get('url', '')})（发布于 `{lr.get('published_at', '')}`）")
     l_merged = lens.get("merged_prs") or []
     l_open = lens.get("new_open_prs") or []
-    lines.append(f"- 本周期合入 PR：{len(l_merged)} 个；新开 PR：{len(l_open)} 个")
+    l_issues = lens.get("recent_issues") or []
+    lines.append(f"- 本周期合入 PR：{len(l_merged)} 个；新开 PR：{len(l_open)} 个；近期追踪 Issue：{len(l_issues)} 个")
     for p in l_merged:
         lines.append(
             f"  - [Merged] [#{p['number']}]({p['url']}) {p['title']} (`@{p['author']}`, {p['rust_files_count']} `.rs` files)"
@@ -2033,6 +3728,11 @@ def render_markdown(report: dict[str, Any]) -> str:
     for p in l_open:
         lines.append(
             f"  - [Open] [#{p['number']}]({p['url']}) {p['title']} (`@{p['author']}`, {p['rust_files_count']} `.rs` files)"
+        )
+    for iss in l_issues[:5]:
+        zh = f" — {iss['summary_zh']}" if iss.get("summary_zh") else ""
+        lines.append(
+            f"  - [Issue:{iss['state']}] [#{iss['number']}]({iss['url']}) {iss['title']} (`@{iss['author']}`, {iss['comments']} 评){zh}"
         )
     lines.append("")
 
@@ -2107,33 +3807,218 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append("本周期无破坏性变更或新增安全公告。")
         lines.append("")
 
-    # Community
+    # Issue Dynamics & GitHub Discussions
     comm = report.get("community") or {}
-    lines.append("## 社区热点（Issues & Discussions）")
+    lines.append("## Issue 动态讨论与 GitHub Discussions")
     lines.append("")
-    lines.append(f"- 新建 Issue：**{comm.get('issues_created', 0)}** | 更新 Issue：**{comm.get('issues_updated', 0)}**")
+    if "issues_closed" in comm:
+        lines.append(
+            f"- **Issue 脉搏**：新建 **{comm.get('issues_created', 0)}** | "
+            f"关闭 **{comm.get('issues_closed', 0)}**（已完成 {comm.get('issues_closed_completed', 0)} / 未计划 {comm.get('issues_closed_not_planned', 0)}）| "
+            f"实质讨论 **{comm.get('issues_substantive_discussions', 0)}**（窗口人工评论 **{comm.get('issue_comments_in_window', 0)}** 条，共更新 {comm.get('issues_updated', 0)} 个）"
+        )
+    else:
+        lines.append(f"- 新建 Issue：**{comm.get('issues_created', 0)}** | 更新 Issue：**{comm.get('issues_updated', 0)}**")
+
+    bd = comm.get("issue_breakdown") or {}
+    by_kind = bd.get("by_kind") or {}
+    by_prio = bd.get("by_priority") or {}
+    by_dom = bd.get("by_domain") or {}
+    by_prov = bd.get("by_provider") or {}
+    if by_kind or by_dom:
+        kind_str = " / ".join(f"{k}:{v}" for k, v in by_kind.items() if v)
+        prio_str = " / ".join(f"{k.upper()}:{v}" for k, v in by_prio.items() if v)
+        dom_str = "、".join(f"`{k}` ({v})" for k, v in list(by_dom.items())[:6])
+        prov_str = "、".join(f"`{k}` ({v})" for k, v in list(by_prov.items())[:5])
+        parts = []
+        if kind_str:
+            parts.append(f"类型 `{kind_str}`")
+        if prio_str:
+            parts.append(f"优先级 `{prio_str}`")
+        if dom_str:
+            parts.append(f"热门领域 {dom_str}")
+        if prov_str:
+            parts.append(f"涉及供应商 {prov_str}")
+        if parts:
+            lines.append("- **新建分布**：" + "；".join(parts))
     lines.append("")
-    hot_issues = comm.get("hot_issues") or []
-    if hot_issues:
-        lines.append("### 重点与高优 Issues")
+
+    if comm.get("community_pulse_zh"):
+        lines.append(f"> {comm['community_pulse_zh']}")
         lines.append("")
-        for iss in hot_issues:
+
+    active_iss = comm.get("active_issue_discussions") or []
+    if active_iss:
+        lines.append(f"### 高热实质讨论 Issues（Top {len(active_iss)}）")
+        lines.append("")
+        for iss in active_iss:
+            badges = []
+            if iss.get("priority"):
+                badges.append(f"`{iss['priority'].upper()}`")
+            if iss.get("domain"):
+                badges.append(f"`{iss['domain']}`")
+            if iss.get("has_maintainer_reply"):
+                badges.append("`维护者已回复`")
+            if iss.get("is_rust_related"):
+                badges.append("`Rust`")
+            elif iss.get("is_perf_or_regression"):
+                badges.append("`性能/退化`")
+            badge_txt = (" ".join(badges) + " ") if badges else ""
+            lines.append(
+                f"- {badge_txt}**[#{iss['number']}]({iss['url']})** [{iss['state']}] "
+                f"(+{iss.get('substantive_comments_in_window', 0)} 新评 · {len(iss.get('participants') or [])} 人参与 · 总 {iss.get('total_comments', 0)} 评) "
+                f"{iss['title']}"
+            )
+            if iss.get("summary_zh"):
+                lines.append(f"  - 讨论要点：{iss['summary_zh']}")
+            if iss.get("latest_comment_excerpt"):
+                lines.append(
+                    f"  - 最新回复（`@{iss.get('latest_comment_author', '')}`）：{iss['latest_comment_excerpt']}"
+                )
+        lines.append("")
+    else:
+        hot_issues = comm.get("hot_issues") or []
+        if hot_issues:
+            lines.append("### 重点与高优 Issues")
+            lines.append("")
+            for iss in hot_issues:
+                prio_tag = f"`{iss['priority'].upper()}` " if iss.get("priority") else ""
+                zh = f" — {iss['summary_zh']}" if iss.get("summary_zh") else ""
+                lines.append(
+                    f"- {prio_tag}[#{iss['number']}]({iss['url']}) [{iss['state']}] ({iss['comments']} 评论) {iss['title']}{zh}"
+                )
+            lines.append("")
+
+    new_iss = comm.get("new_notable_issues") or []
+    if new_iss:
+        lines.append(f"### 重点新开 Issues（{len(new_iss)}）")
+        lines.append("")
+        for iss in new_iss:
             prio_tag = f"`{iss['priority'].upper()}` " if iss.get("priority") else ""
+            dom_tag = f"`{iss['domain']}` " if iss.get("domain") else ""
             zh = f" — {iss['summary_zh']}" if iss.get("summary_zh") else ""
             lines.append(
-                f"- {prio_tag}[#{iss['number']}]({iss['url']}) [{iss['state']}] ({iss['comments']} 评论) {iss['title']}{zh}"
+                f"- {prio_tag}{dom_tag}[#{iss['number']}]({iss['url']}) [{iss['kind']}] {iss['title']}{zh}"
+            )
+        lines.append("")
+
+    res_iss = comm.get("resolved_issues") or []
+    if res_iss:
+        lines.append(f"### 本周期已解决 Issues（{len(res_iss)}）")
+        lines.append("")
+        for iss in res_iss:
+            prio_tag = f"`{iss['priority'].upper()}` " if iss.get("priority") else ""
+            dom_tag = f"`{iss['domain']}` " if iss.get("domain") else ""
+            by_txt = f" (by `@{iss['resolved_by']}`)" if iss.get("resolved_by") else ""
+            zh = f" — {iss['summary_zh']}" if iss.get("summary_zh") else ""
+            lines.append(
+                f"- {prio_tag}{dom_tag}[#{iss['number']}]({iss['url']}) `{iss.get('state_reason', 'COMPLETED')}`{by_txt} {iss['title']}{zh}"
             )
         lines.append("")
 
     discs = comm.get("discussions") or []
     if discs:
-        lines.append("### 活跃 Discussions 与核心公告追踪")
+        lines.append("### GitHub Discussions 活跃与置顶追踪")
         lines.append("")
         for disc in discs:
+            flags = [f"`[{disc['category']}]`"]
+            if disc.get("is_pinned_rust"):
+                flags.append("`置顶 Rust 迁移`")
+            if disc.get("comments_in_window"):
+                flags.append(f"`+{disc['comments_in_window']} 新回复`")
+            elif disc.get("is_new_in_window"):
+                flags.append("`本窗口新开`")
+            if disc.get("is_answered"):
+                flags.append("`已解答`")
+            upv = f", {disc['upvotes']} 赞" if disc.get("upvotes") else ""
             lines.append(
-                f"- `[{disc['category']}]` [#{disc['number']}]({disc['url']}) ({disc['comments']} 评论, 更新于 `{format_utc8(disc['updated_at'])}`) {disc['title']}"
+                f"- {' '.join(flags)} **[#{disc['number']}]({disc['url']})** "
+                f"({disc['comments']} 评{upv}, 更新于 `{format_utc8(disc['updated_at'])}`) {disc['title']}"
             )
+            if disc.get("summary_zh"):
+                lines.append(f"  - 动态解读：{disc['summary_zh']}")
+            elif disc.get("latest_reply_excerpt"):
+                lines.append(
+                    f"  - 最新动态（`@{disc.get('latest_reply_author', '')}`）：{disc['latest_reply_excerpt']}"
+                )
         lines.append("")
+
+    # Official Blog & Curated Changelog
+    ob = report.get("official_blog") or {}
+    if ob:
+        lines.append("## 官方社区博客与 Changelog 动态")
+        lines.append("")
+        posts = ob.get("posts") or []
+        win_posts = [p for p in posts if p.get("is_new_in_window") or p.get("is_updated_in_window")]
+        older_posts = [p for p in posts if not (p.get("is_new_in_window") or p.get("is_updated_in_window"))]
+
+        lines.append(
+            f"- **数据源**：[`{ob.get('source_repo', DOCS_FULL)}`](https://github.com/{ob.get('source_repo', DOCS_FULL)}) | "
+            f"[Blog Atom]({ob.get('feed_url', BLOG_ATOM_URL)}) | [Release Notes RSS]({ob.get('changelog_feed_url', CHANGELOG_RSS_URL)})"
+        )
+        lines.append(
+            f"- **本窗口动态**：新发布 **{ob.get('new_in_window_count', 0)}** 篇 | "
+            f"更新旧文 **{ob.get('updated_in_window_count', 0)}** 篇 | 近 30 天收录 **{len(posts)}** 篇"
+        )
+        lines.append("")
+
+        if win_posts:
+            lines.append("### 本窗口新发布与更新博客")
+            lines.append("")
+            for p in win_posts:
+                status_tag = "`本窗口新发`" if p.get("is_new_in_window") else "`本窗口更新`"
+                rust_tag = " `Rust/Lens`" if p.get("is_rust_related") else ""
+                pr_tag = f" · PR [#{p['pr_number']}](https://github.com/{DOCS_FULL}/pull/{p['pr_number']})" if p.get("pr_number") else ""
+                authors_str = "、".join(a.get("name", "") for a in (p.get("authors") or []) if a.get("name"))
+                title_disp = f"{p['title_zh']}（{p['title']}）" if p.get("title_zh") else p["title"]
+                lines.append(f"- {status_tag}{rust_tag} **[{title_disp}]({p['url']})**{pr_tag}")
+                time_str = f"发文日期 `{p['published_at'][:10]}`"
+                if p.get("merged_at") and p["merged_at"][:10] != p["published_at"][:10]:
+                    time_str += f" / 合入 `{format_utc8(p['merged_at'])}`"
+                elif p.get("updated_at") and p.get("is_updated_in_window"):
+                    time_str += f" / 更新 `{format_utc8(p['updated_at'])}`"
+                tags_str = ", ".join(f"`{t}`" for t in (p.get("tags") or [])[:6])
+                lines.append(f"  - 作者：{authors_str or 'LiteLLM Team'} | {time_str}" + (f" | 标签：{tags_str}" if tags_str else ""))
+                body_zh = p.get("summary_zh") or p.get("description")
+                if body_zh:
+                    lines.append(f"  - 摘要：{body_zh}")
+            lines.append("")
+
+        if older_posts:
+            lines.append("### 近 30 天官方工程博客一览")
+            lines.append("")
+            for p in older_posts[:15]:
+                rust_tag = "`Rust/Lens` " if p.get("is_rust_related") else ""
+                authors_str = "、".join(a.get("name", "") for a in (p.get("authors") or []) if a.get("name"))
+                title_disp = f"{p['title_zh']}（{p['title']}）" if p.get("title_zh") else p["title"]
+                zh = f" — {p['summary_zh']}" if p.get("summary_zh") else (f" — {p['description']}" if p.get("description") else "")
+                lines.append(
+                    f"- `{p['published_at'][:10]}` {rust_tag}[{title_disp}]({p['url']})（{authors_str or 'LiteLLM'}）{zh}"
+                )
+            lines.append("")
+
+        changelog_items = ob.get("recent_curated_changelog") or []
+        if changelog_items:
+            lines.append("### 官方 Changelog 精选（`docs.litellm.ai/release_notes`）")
+            lines.append("")
+            for ch in changelog_items[:6]:
+                pub_str = f"`{format_utc8(ch['published_at'])}` " if ch.get("published_at") else ""
+                lines.append(f"- {pub_str}**[{ch['title']}]({ch['url']})**")
+                for pt in (ch.get("points") or [])[:3]:
+                    lines.append(f"  - {pt}")
+            lines.append("")
+
+        ann_discs = ob.get("announcement_discussions") or []
+        if ann_discs:
+            lines.append("### 官方 Announcements 公告栏")
+            lines.append("")
+            for ann in ann_discs[:6]:
+                zh = f" — {ann['summary_zh']}" if ann.get("summary_zh") else ""
+                lines.append(
+                    f"- `{ann['created_at'][:10]}` [#{ann['number']}]({ann['url']}) "
+                    f"(`@{ann['author']}`, {ann['upvotes']} 赞, {ann['comments']} 评) {ann['title']}{zh}"
+                )
+            lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"
 
@@ -2248,7 +4133,7 @@ def run_render_only(target: str) -> None:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Collect daily LiteLLM community & Rust changes into JSON and Markdown."
+        description="Collect daily LiteLLM community, Issue dynamics, official blog & Rust changes into JSON and Markdown."
     )
     parser.add_argument(
         "--date",
@@ -2263,7 +4148,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--until",
         default=None,
-        help="Override window end ISO8601 UTC timestamp (e.g. 2026-12-23T06:55:00Z).",
+        help="Override window end ISO8601 UTC timestamp (e.g. 2026-12-23T07:20:00Z).",
     )
     parser.add_argument(
         "--backfill",
@@ -2276,6 +4161,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         metavar="YYYY-MM-DD|all",
         help="Skip GitHub API; re-render reports/<date>.md and rebuild data/index.json preserving AI-enriched fields.",
+    )
+    parser.add_argument(
+        "--no-preserve-enrichment",
+        action="store_true",
+        help="Do not carry over existing AI-enriched Chinese fields when overwriting an existing date JSON.",
     )
     parser.add_argument(
         "--use-urllib",
@@ -2324,31 +4214,35 @@ def main(argv: list[str] | None = None) -> int:
 
     gh = GitHubClient(prefer_urllib=args.use_urllib)
 
-    # Batched shared fetches (1x across entire date span)
-    print("[collect] 1/6 Fetching merged PRs via authoritative GraphQL pagination...", file=sys.stderr)
+    # Batched shared fetches (1x across entire date span — zero Search API calls!)
+    print("[collect] 1/8 Fetching merged PRs via authoritative GraphQL pagination...", file=sys.stderr)
     all_merged_prs = fetch_merged_prs_range(gh, earliest_since, latest_until)
     print(f"  -> {len(all_merged_prs)} merged PRs fetched in span", file=sys.stderr)
 
-    print("[collect] 2/6 Cross-checking main branch litellm/rust commits...", file=sys.stderr)
+    print("[collect] 2/8 Cross-checking main branch litellm/rust commits...", file=sys.stderr)
     main_rust_commits = fetch_main_rust_commits_range(gh, earliest_since, latest_until)
 
-    print("[collect] 3/6 Fetching releases...", file=sys.stderr)
+    print("[collect] 3/8 Fetching releases...", file=sys.stderr)
     all_releases = fetch_releases(gh)
 
-    print("[collect] 4/6 Fetching security advisories...", file=sys.stderr)
+    print("[collect] 4/8 Fetching security advisories...", file=sys.stderr)
     all_advisories = fetch_security_advisories(gh)
 
-    print("[collect] 5/6 Fetching discussions...", file=sys.stderr)
+    print("[collect] 5/8 Fetching issues via batched GraphQL GQL_ISSUES_RANGE...", file=sys.stderr)
+    all_issues = fetch_issues_range(gh, earliest_since, latest_until)
+    print(f"  -> {len(all_issues)} issues fetched in span", file=sys.stderr)
+
+    print("[collect] 6/8 Fetching rich GitHub Discussions + pinned #48869...", file=sys.stderr)
     all_discussions = fetch_discussions(gh)
 
-    print("[collect] 6/6 Fetching companion Rust repo BerriAI/lens...", file=sys.stderr)
-    lens_merged, lens_open, lens_latest = fetch_lens_data(gh)
+    print("[collect] 7/8 Fetching companion Rust repo BerriAI/lens (PRs + Issues + Release)...", file=sys.stderr)
+    lens_merged, lens_open, lens_issues, lens_latest = fetch_lens_data(gh)
+
+    print("[collect] 8/8 Fetching Official Blog, Curated Changelog & Announcements...", file=sys.stderr)
+    blog_bundle = fetch_official_blog_bundle(gh, earliest_since, latest_until)
 
     # Build & write each day
     for d_str, s_iso, u_iso in windows:
-        print(f"[day {d_str}] Fetching issues ({s_iso} .. {u_iso})...", file=sys.stderr)
-        issues_created, issues_updated, hot_issues = fetch_day_issues(gh, s_iso, u_iso)
-
         report = build_day_report(
             date_str=d_str,
             since_iso=s_iso,
@@ -2356,15 +4250,19 @@ def main(argv: list[str] | None = None) -> int:
             all_merged_prs=all_merged_prs,
             all_releases=all_releases,
             all_advisories=all_advisories,
+            all_issues=all_issues,
             all_discussions=all_discussions,
             lens_merged_all=lens_merged,
             lens_open_all=lens_open,
+            lens_issues_all=lens_issues,
             lens_latest_release=lens_latest,
-            issues_created=issues_created,
-            issues_updated=issues_updated,
-            hot_issues=hot_issues,
+            blog_bundle=blog_bundle,
             main_rust_commits=main_rust_commits,
         )
+        if not args.no_preserve_enrichment:
+            merged_flag = merge_existing_enrichment(report, REPORTS_JSON_DIR / f"{d_str}.json")
+            if merged_flag:
+                print(f"  [preserve {d_str}] Preserved existing AI-enriched Chinese summaries", file=sys.stderr)
         write_day_outputs(report)
         st = report["stats"]
         print(
@@ -2373,8 +4271,9 @@ def main(argv: list[str] | None = None) -> int:
             f"Releases={st['releases']}, "
             f"Rust={st['rust_total_prs']} (ws={st['rust_workspace_prs']}, br={st['rust_bridge_prs']}, ot={st['rust_other_prs']}, +{st['rust_additions']}/-{st['rust_deletions']}), "
             f"Breaking={st['breaking_changes']}, Security={st['security_fixes']}, "
-            f"Issues={st['issues_created']}/{st['issues_updated']}, "
-            f"Lens={st['lens_merged_prs']}/{st['lens_open_prs_new']}"
+            f"Issues=new:{st['issues_created']}/closed:{st['issues_closed']}/sub:{st['issues_substantive_discussions']}/cmts:{st['issue_comments_in_window']}/disc:{st['discussions_active']}, "
+            f"Blog=new:{st['blog_posts_new']}/upd:{st['blog_posts_updated']}/recent:{st['blog_posts_recent']}, "
+            f"Lens=m:{st['lens_merged_prs']}/o:{st['lens_open_prs_new']}/iss:{st['lens_issues_active']}"
         )
 
     idx = rebuild_index_json()

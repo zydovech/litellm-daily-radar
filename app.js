@@ -4,6 +4,7 @@
   const THEME_STORAGE_KEY = 'litellm-radar-theme';
   const PAGE_SIZE = 40;
   const MAX_TREND_DAYS = 21;
+  const VALID_TABS = new Set(['rust', 'releases', 'features', 'issues', 'blog', 'security']);
 
   const TIER_LABELS = {
     workspace: 'Cargo Workspace',
@@ -30,6 +31,13 @@
     rust_perf: 'Rust 专项与性能优化',
   };
 
+  const ISSUE_KIND_LABELS = {
+    bug: 'Bug 缺陷',
+    feature: 'Feature 需求',
+    regression: 'Regression 退化',
+    other: '其他',
+  };
+
   const state = {
     index: null,
     days: [],
@@ -51,6 +59,17 @@
       query: '',
       limit: PAGE_SIZE,
     },
+    issuesFilter: {
+      subtab: 'active',
+      domain: null,
+      maintainerOnly: false,
+      rustOnly: false,
+      query: '',
+    },
+    blogFilter: {
+      topic: 'all',
+      query: '',
+    },
   };
 
   // ---------- DOM References ----------
@@ -71,6 +90,7 @@
     kpiSection: $('kpi-section'),
     briefingSummary: $('briefing-summary'),
     briefingRust: $('briefing-rust'),
+    briefingBlogStrip: $('briefing-blog-strip'),
     trendTitle: $('trend-title'),
     chartTrend: $('chart-trend'),
     chartCrates: $('chart-crates'),
@@ -80,13 +100,17 @@
     countRust: $('count-rust'),
     countReleases: $('count-releases'),
     countFeatures: $('count-features'),
-    countCommunity: $('count-community'),
+    countIssues: $('count-issues'),
+    countBlog: $('count-blog'),
+    badgeBlogNew: $('badge-blog-new'),
+    countSecurity: $('count-security'),
     rustTierFilters: $('rust-tier-filters'),
     activeCrateSlot: $('active-crate-slot'),
     rustSortSelect: $('rust-sort-select'),
     rustSearchInput: $('rust-search-input'),
     rustResultsStatus: $('rust-results-status'),
     rustPrList: $('rust-pr-list'),
+    rustIssuesRoadmap: $('rust-issues-roadmap'),
     lensSection: $('lens-section'),
     releasesContent: $('releases-content'),
     featuresThemeFilters: $('features-theme-filters'),
@@ -97,7 +121,23 @@
     featuresResultsStatus: $('features-results-status'),
     featuresPrList: $('features-pr-list'),
     featuresPagination: $('features-pagination'),
-    communityContent: $('community-content'),
+    issuesPulseStrip: $('issues-pulse-strip'),
+    issuesVizRow: $('issues-viz-row'),
+    issuesPulseNarrative: $('issues-pulse-narrative'),
+    issuesSubtabFilters: $('issues-subtab-filters'),
+    issuesActiveDomainSlot: $('issues-active-domain-slot'),
+    issuesMaintainerOnly: $('issues-maintainer-only'),
+    issuesRustOnly: $('issues-rust-only'),
+    issuesSearchInput: $('issues-search-input'),
+    issuesResultsStatus: $('issues-results-status'),
+    issuesList: $('issues-list'),
+    blogHeroSlot: $('blog-hero-slot'),
+    blogTopicFilters: $('blog-topic-filters'),
+    blogSearchInput: $('blog-search-input'),
+    blogResultsStatus: $('blog-results-status'),
+    blogPostsList: $('blog-posts-list'),
+    blogSecondaryGrid: $('blog-secondary-grid'),
+    securityContent: $('security-content'),
     footerMeta: $('footer-meta'),
     footerJsonLink: $('footer-json-link'),
     footerMdLink: $('footer-md-link'),
@@ -148,6 +188,13 @@
     return kind === 'add' ? `+${formatNumber(num)}` : `-${formatNumber(num)}`;
   }
 
+  function truncateText(text, maxLen = 260) {
+    const cleaned = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!cleaned) return '';
+    if (cleaned.length <= maxLen) return cleaned;
+    return `${cleaned.slice(0, maxLen - 1).trimEnd()}…`;
+  }
+
   function formatShanghaiDateTime(isoStr, includeYear = true) {
     if (!isoStr) return '—';
     const d = new Date(isoStr);
@@ -188,6 +235,13 @@
     }
   }
 
+  function formatRawUtcDate(isoStr) {
+    if (!isoStr) return '';
+    const s = String(isoStr);
+    const m = /^(\d{4}-\d{2}-\d{2})/.exec(s);
+    return m ? m[1] : formatShanghaiDate(s);
+  }
+
   function formatWeekdayZh(dateStr) {
     if (!dateStr) return '';
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
@@ -201,16 +255,49 @@
     return typeof dateStr === 'string' && dateStr.length >= 10 ? dateStr.slice(5, 10) : String(dateStr || '');
   }
 
-  function linkifyRefs(rawText) {
+  function cleanBlogTags(tags) {
+    if (!Array.isArray(tags)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const raw of tags) {
+      const t = String(raw || '').trim();
+      if (!t) continue;
+      if (t.startsWith('card_title:') || t.startsWith('card_summary:')) continue;
+      const key = t.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(t);
+    }
+    return out;
+  }
+
+  function buildBlogPrUrl(prNumber, sourceRepo = 'BerriAI/litellm-docs') {
+    const num = Number(prNumber);
+    if (!Number.isFinite(num) || num <= 0) return '';
+    const repo = typeof sourceRepo === 'string' && /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(sourceRepo)
+      ? sourceRepo
+      : 'BerriAI/litellm-docs';
+    return `https://github.com/${repo}/pull/${num}`;
+  }
+
+  function formatInlineCode(rawText) {
+    return escapeHtml(rawText).replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+  }
+
+  function linkifyRefs(rawText, defaultRepo = null) {
     let html = escapeHtml(rawText);
-    const repo = (state.index && state.index.repo) || 'BerriAI/litellm';
+    const primaryRepo = (state.index && state.index.repo) || 'BerriAI/litellm';
+    const targetRepo = defaultRepo || primaryRepo;
+    const isCustomRepo = Boolean(defaultRepo && defaultRepo !== primaryRepo);
 
     // 1. Safe Markdown links [label](https://...)
     html = html.replace(
       /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
       (full, label, url) => {
         if (/&(?:lt|gt|quot|#39);/.test(url)) return full;
-        return `<a class="inline-pr-link" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+        const checked = safeUrl(url, '');
+        if (!checked) return full;
+        return `<a class="inline-pr-link" href="${checked}" target="_blank" rel="noopener noreferrer">${label}</a>`;
       }
     );
 
@@ -220,14 +307,17 @@
     // 3. Bold **...**
     html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
-    // 4. Bare #12345 refs outside generated tags
+    // 4. Bare #12345 refs outside generated tags (including slash-separated #123/#456)
     const parts = html.split(/(<a\b[^>]*>[\s\S]*?<\/a>|<code\b[^>]*>[\s\S]*?<\/code>)/g);
     return parts
       .map((part, idx) => {
         if (idx % 2 === 1) return part;
-        return part.replace(/(^|[\s([（，、;；:：])#(\d{3,6})\b/g, (_m, prefix, num) => {
+        return part.replace(/(^|[\s([（，、;；:：/])#(\d{3,6})\b/g, (_m, prefix, num) => {
           const knownUrl = state.prUrlMap.get(Number(num));
-          const href = safeUrl(knownUrl || `https://github.com/${repo}/pull/${num}`);
+          const useKnown =
+            knownUrl &&
+            (!isCustomRepo || knownUrl.toLowerCase().includes(`github.com/${targetRepo.toLowerCase()}/`));
+          const href = safeUrl(useKnown ? knownUrl : `https://github.com/${targetRepo}/pull/${num}`);
           return `${prefix}<a class="inline-pr-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">#${num}</a>`;
         });
       })
@@ -276,22 +366,92 @@
   function buildPrUrlMap(report) {
     const map = new Map();
     if (!report) return map;
-    for (const pr of report.prs || []) {
-      if (pr && pr.number && pr.url) map.set(Number(pr.number), pr.url);
+    const register = (num, url, overwrite = true) => {
+      const n = Number(num);
+      if (!Number.isFinite(n) || n <= 0 || !url) return;
+      if (overwrite || !map.has(n)) map.set(n, url);
+    };
+
+    for (const pr of report.prs || []) register(pr && pr.number, pr && pr.url, true);
+    for (const pr of report.rust_changes || []) register(pr && pr.number, pr && pr.url, true);
+    for (const item of report.breaking_changes || []) register(item && item.number, item && item.url, true);
+    for (const item of report.security_items || []) register(item && item.number, item && item.url, true);
+
+    const comm = report.community || {};
+    for (const list of [
+      comm.active_issue_discussions,
+      comm.new_notable_issues,
+      comm.resolved_issues,
+      comm.hot_issues,
+      comm.discussions,
+    ]) {
+      for (const item of list || []) register(item && item.number, item && item.url, true);
     }
-    for (const pr of report.rust_changes || []) {
-      if (pr && pr.number && pr.url) map.set(Number(pr.number), pr.url);
+
+    const blog = report.official_blog || {};
+    for (const ann of blog.announcement_discussions || []) {
+      register(ann && ann.number, ann && ann.url, true);
     }
-    for (const item of report.breaking_changes || []) {
-      if (item && item.number && item.url) map.set(Number(item.number), item.url);
+    const blogRepo = blog.source_repo || 'BerriAI/litellm-docs';
+    for (const post of blog.posts || []) {
+      if (post && post.pr_number) {
+        register(post.pr_number, post.pr_url || buildBlogPrUrl(post.pr_number, blogRepo), false);
+      }
     }
-    for (const item of report.security_items || []) {
-      if (item && item.number && item.url) map.set(Number(item.number), item.url);
+
+    const lens = report.lens || {};
+    for (const list of [lens.merged_prs, lens.new_open_prs, lens.recent_issues]) {
+      for (const item of list || []) register(item && item.number, item && item.url, false);
     }
-    for (const issue of (report.community && report.community.hot_issues) || []) {
-      if (issue && issue.number && issue.url) map.set(Number(issue.number), issue.url);
-    }
+
     return map;
+  }
+
+  function getActiveIssuesList(comm) {
+    if (!comm) return [];
+    if (Array.isArray(comm.active_issue_discussions)) return comm.active_issue_discussions;
+    if (Array.isArray(comm.hot_issues)) return comm.hot_issues;
+    return [];
+  }
+
+  function isRustOrPerfItem(item) {
+    if (!item) return false;
+    if (item.is_rust_related || item.is_perf_or_regression || item.is_pinned_rust) return true;
+    const hay = [item.title, item.summary_zh, item.domain, ...(item.labels || [])]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return /\b(rust|cargo|pyo3|maturin|latency|cpu|memory|perf|regression|throughput)\b/.test(hay);
+  }
+
+  function isRustOnlyItem(item) {
+    if (!item) return false;
+    if (item.is_rust_related || item.is_pinned_rust) return true;
+    const hay = [item.title, item.summary_zh, ...(item.labels || [])]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return /\b(rust|rust-migration|cargo|pyo3|maturin)\b/.test(hay);
+  }
+
+  function matchesBlogTopic(post, topic) {
+    if (topic === 'all') return true;
+    if (topic === 'window') return Boolean(post.is_new_in_window || post.is_updated_in_window);
+    const tags = cleanBlogTags(post.tags);
+    const hay = [post.slug, post.title, post.title_zh, ...tags].filter(Boolean).join(' ').toLowerCase();
+    if (topic === 'rust') {
+      return Boolean(post.is_rust_related) || /\b(rust|rust-migration)\b/.test(hay);
+    }
+    if (topic === 'release') {
+      return /\b(release|lts|support|townhall|announcement|security|reliability|changelog)\b/.test(hay);
+    }
+    if (topic === 'models') {
+      return /\b(pricing|day 0|anthropic|claude|opus|sonnet|openai|gpt|gemini|bedrock|amazon|ergo)\b/.test(hay);
+    }
+    if (topic === 'lens_agents') {
+      return /\b(lens|agent|agents|mcp|okta|sso|identity|prompt|artifacts|tracing|opencode|coding)\b/.test(hay);
+    }
+    return true;
   }
 
   // ---------- Theme Management ----------
@@ -403,7 +563,6 @@
     try {
       const indexData = await fetchJson('./data/index.json');
       const days = Array.isArray(indexData.days) ? [...indexData.days] : [];
-      // Ensure newest-first ordering
       days.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
       state.index = indexData;
@@ -421,6 +580,14 @@
       populateDateSelector();
 
       const params = new URLSearchParams(window.location.search);
+      const requestedTab = params.get('tab');
+      if (requestedTab === 'community') {
+        state.activeTab = 'issues';
+      } else if (requestedTab && VALID_TABS.has(requestedTab)) {
+        state.activeTab = requestedTab;
+      }
+      syncTabDomState(state.activeTab);
+
       const requestedDate = params.get('date');
       const matched = days.find((d) => d.date === requestedDate);
       const targetDate = matched
@@ -463,7 +630,6 @@
   function updateDateNavControls() {
     const idx = state.days.findIndex((d) => d.date === state.currentDate);
     dom.dateSelect.value = state.currentDate || '';
-    // days is newest-first: prev day (older) = idx + 1, next day (newer) = idx - 1
     dom.prevDayBtn.disabled = idx < 0 || idx >= state.days.length - 1;
     dom.nextDayBtn.disabled = idx <= 0;
 
@@ -498,9 +664,10 @@
       state.report = report;
       state.prUrlMap = buildPrUrlMap(report);
 
-      // Reset day-scoped crate filter & pagination limit
+      // Reset day-scoped filters & pagination limit
       state.rustFilter.crate = null;
       state.featuresFilter.limit = PAGE_SIZE;
+      state.issuesFilter.domain = null;
 
       if (updateUrl && window.history && window.history.replaceState) {
         const url = new URL(window.location.href);
@@ -612,83 +779,168 @@
   function renderKpis() {
     const r = state.report;
     const st = r.stats || {};
+    const comm = r.community || {};
+    const blog = r.official_blog || null;
     const currentIdx = state.days.findIndex((d) => d.date === state.currentDate);
     const prevSt = currentIdx >= 0 && currentIdx < state.days.length - 1 ? state.days[currentIdx + 1].stats || null : null;
 
-    const secAndBreak = Number(st.breaking_changes || 0) + Number(st.security_fixes || 0);
-    const prevSecAndBreak = prevSt
-      ? Number(prevSt.breaking_changes || 0) + Number(prevSt.security_fixes || 0)
-      : null;
-
+    // 1. Releases
     const releaseTags = (r.releases || []).map((rel) => rel.tag).filter(Boolean);
     const releaseSub =
       releaseTags.length > 0
         ? releaseTags.slice(0, 2).join(' · ') + (releaseTags.length > 2 ? ` +${releaseTags.length - 2}` : '')
         : '当日无新发版';
 
-    const bridgeOtherNote =
-      Number(st.rust_other_prs || 0) > 0 ? ` · 其他 ${formatNumber(st.rust_other_prs)}` : '';
+    // 3. Rust core + bridge combined
+    const rustWs = Number(st.rust_workspace_prs || 0);
+    const rustBr = Number(st.rust_bridge_prs || 0);
+    const rustOther = Number(st.rust_other_prs || 0);
+    const rustTotal = st.rust_total_prs !== undefined ? Number(st.rust_total_prs) : rustWs + rustBr + rustOther;
+    const prevRustTotal = prevSt
+      ? prevSt.rust_total_prs !== undefined
+        ? Number(prevSt.rust_total_prs)
+        : Number(prevSt.rust_workspace_prs || 0) + Number(prevSt.rust_bridge_prs || 0) + Number(prevSt.rust_other_prs || 0)
+      : null;
+
+    // 4. Security & Breaking
+    const secAndBreak = Number(st.breaking_changes || 0) + Number(st.security_fixes || 0);
+    const prevSecAndBreak = prevSt
+      ? Number(prevSt.breaking_changes || 0) + Number(prevSt.security_fixes || 0)
+      : null;
+    const advCount = (comm.security_advisories || []).length;
+    const secSub = `破坏性 ${formatNumber(st.breaking_changes || 0)} · 安全 ${formatNumber(st.security_fixes || 0)}${
+      advCount > 0 ? ` · ${formatNumber(advCount)} GHSA` : ''
+    }`;
+
+    // 5. Issue Dynamics (backward-compatible)
+    const hasRichIssues =
+      st.issues_substantive_discussions !== undefined ||
+      comm.issues_substantive_discussions !== undefined ||
+      st.issues_closed !== undefined ||
+      comm.issues_closed !== undefined;
+    const issCreated = st.issues_created ?? comm.issues_created ?? 0;
+    const issUpdated = st.issues_updated ?? comm.issues_updated ?? 0;
+    const issClosed = st.issues_closed ?? comm.issues_closed ?? 0;
+    const issSubstantive =
+      st.issues_substantive_discussions ??
+      comm.issues_substantive_discussions ??
+      getActiveIssuesList(comm).length;
+    const issComments = st.issue_comments_in_window ?? comm.issue_comments_in_window ?? 0;
+
+    const prevIssMetric = prevSt
+      ? hasRichIssues && prevSt.issues_substantive_discussions !== undefined
+        ? prevSt.issues_substantive_discussions
+        : prevSt.issues_created
+      : null;
+    const curIssMetric = hasRichIssues ? issSubstantive : issCreated;
+    const issDisplayVal = hasRichIssues
+      ? formatNumber(issSubstantive)
+      : `${formatNumber(issCreated)}<span class="kpi-value-sub">/${formatNumber(issUpdated)}</span>`;
+    const issSub = hasRichIssues
+      ? `新建 ${formatNumber(issCreated)} · 关闭 ${formatNumber(issClosed)} · ${formatNumber(issComments)} 评论`
+      : `新建 ${formatNumber(issCreated)} · 更新 ${formatNumber(issUpdated)}`;
+
+    // 6. Official Blog & Announcements (backward-compatible)
+    const blogPosts = blog && Array.isArray(blog.posts) ? blog.posts : [];
+    const blogNew =
+      st.blog_posts_new ??
+      (blog && blog.new_in_window_count !== undefined ? blog.new_in_window_count : undefined) ??
+      blogPosts.filter((p) => p.is_new_in_window).length;
+    const blogUpdated =
+      st.blog_posts_updated ??
+      (blog && blog.updated_in_window_count !== undefined ? blog.updated_in_window_count : undefined) ??
+      blogPosts.filter((p) => p.is_updated_in_window).length;
+    const blogRecent = st.blog_posts_recent ?? blogPosts.length;
+
+    const firstNewPost = blogPosts.find((p) => p.is_new_in_window);
+    const firstUpdPost = blogPosts.find((p) => p.is_updated_in_window);
+    const latestPost = blogPosts[0] || null;
+    let blogSubText = '暂无官方博客数据';
+    if (firstNewPost) {
+      blogSubText = `今日新文：${firstNewPost.title_zh || firstNewPost.title}`;
+    } else if (blogNew > 0) {
+      blogSubText = `本窗口新发布 ${formatNumber(blogNew)} 篇官方文章`;
+    } else if (firstUpdPost) {
+      blogSubText = `窗口更新：${firstUpdPost.title_zh || firstUpdPost.title}`;
+    } else if (latestPost) {
+      const latestDate = formatRawUtcDate(latestPost.merged_at || latestPost.published_at);
+      blogSubText = `最新博客 ${latestDate || '近期'}`;
+    }
+    const blogDeltaHtml =
+      blogNew > 0
+        ? `<span class="kpi-delta up mono">今日新文</span>`
+        : blogUpdated > 0
+          ? `<span class="kpi-delta flat mono">有更新</span>`
+          : blogRecent > 0
+            ? `<span class="kpi-delta flat mono">近 30 日</span>`
+            : '';
 
     const cells = [
       {
         label: '新发布 Release',
-        value: formatNumber(st.releases || 0),
+        valueHtml: formatNumber(st.releases || 0),
         valueClass: (st.releases || 0) > 0 ? 'accent-teal' : '',
         delta: renderDeltaHtml(st.releases || 0, prevSt ? prevSt.releases : null),
         sub: escapeHtml(releaseSub),
+        subTitle: releaseTags.join(', '),
         action: 'releases',
       },
       {
         label: '社区合入 PR',
-        value: formatNumber(st.merged_prs || 0),
+        valueHtml: formatNumber(st.merged_prs || 0),
         valueClass: '',
         delta: renderDeltaHtml(st.merged_prs || 0, prevSt ? prevSt.merged_prs : null),
         sub: `main ${formatNumber(st.main_prs || 0)} · rc ${formatNumber(st.rc_prs || 0)} · lts ${formatNumber(st.lts_prs || 0)}`,
+        subTitle: '',
         action: 'features',
       },
       {
-        label: 'Rust Workspace PR',
-        value: formatNumber(st.rust_workspace_prs || 0),
-        valueClass: 'accent-rust',
-        delta: renderDeltaHtml(st.rust_workspace_prs || 0, prevSt ? prevSt.rust_workspace_prs : null),
-        sub: `<span class="add">${formatSignedDiff(st.rust_additions || 0, 'add')}</span> / <span class="del">${formatSignedDiff(st.rust_deletions || 0, 'del')}</span> 行`,
-        action: 'rust-workspace',
-      },
-      {
-        label: 'Rust 桥接 / 路由 PR',
-        value: formatNumber(st.rust_bridge_prs || 0),
-        valueClass: (st.rust_bridge_prs || 0) > 0 ? 'accent-rust' : '',
-        delta: renderDeltaHtml(st.rust_bridge_prs || 0, prevSt ? prevSt.rust_bridge_prs : null),
-        sub: `router_rust / bridge${escapeHtml(bridgeOtherNote)}`,
-        action: 'rust-bridge',
+        label: 'Rust 核心 + 桥接',
+        valueHtml: formatNumber(rustTotal),
+        valueClass: rustTotal > 0 ? 'accent-rust' : '',
+        delta: renderDeltaHtml(rustTotal, prevRustTotal),
+        sub: `WS ${formatNumber(rustWs)} · Bridge ${formatNumber(rustBr)} · <span class="add">${formatSignedDiff(st.rust_additions || 0, 'add')}</span>/<span class="del">${formatSignedDiff(st.rust_deletions || 0, 'del')}</span>`,
+        subTitle: `Workspace ${rustWs} · Bridge ${rustBr}${rustOther > 0 ? ` · 测试/打包 ${rustOther}` : ''} · +${formatNumber(st.rust_additions || 0)}/-${formatNumber(st.rust_deletions || 0)}`,
+        action: 'rust',
       },
       {
         label: '安全 & 破坏性变更',
-        value: formatNumber(secAndBreak),
+        valueHtml: formatNumber(secAndBreak),
         valueClass: secAndBreak > 0 ? ((st.breaking_changes || 0) > 0 ? 'accent-amber' : 'accent-crimson') : '',
         delta: renderDeltaHtml(secAndBreak, prevSecAndBreak, { invertWarn: true }),
-        sub: `破坏性 ${formatNumber(st.breaking_changes || 0)} · 安全修复 ${formatNumber(st.security_fixes || 0)}`,
-        action: 'community',
+        sub: escapeHtml(secSub),
+        subTitle: secSub,
+        action: 'security',
       },
       {
-        label: '社区 Issue 活跃度',
-        value: `${formatNumber(st.issues_created || 0)} / ${formatNumber(st.issues_updated || 0)}`,
+        label: 'Issue 动态讨论',
+        valueHtml: issDisplayVal,
         valueClass: '',
-        delta: renderDeltaHtml(st.issues_created || 0, prevSt ? prevSt.issues_created : null),
-        sub: `新建 ${formatNumber(st.issues_created || 0)} · 更新 ${formatNumber(st.issues_updated || 0)}`,
-        action: 'community',
+        delta: renderDeltaHtml(curIssMetric, prevIssMetric),
+        sub: escapeHtml(issSub),
+        subTitle: issSub,
+        action: 'issues',
+      },
+      {
+        label: '官方博客与公告',
+        valueHtml: `${formatNumber(blogNew)}<span class="kpi-value-sub">/${formatNumber(blogRecent)}</span>`,
+        valueClass: blogNew > 0 ? 'accent-teal' : '',
+        delta: blogDeltaHtml,
+        sub: escapeHtml(blogSubText),
+        subTitle: blogSubText,
+        action: 'blog',
       },
     ];
 
     dom.kpiSection.innerHTML = cells
       .map(
         (c) => `
-        <button type="button" class="kpi-cell is-clickable" data-kpi-action="${c.action}">
+        <button type="button" class="kpi-cell is-clickable" data-kpi-action="${c.action}"${c.subTitle ? ` title="${escapeHtml(c.subTitle)}"` : ''}>
           <div class="kpi-head">
             <span class="kpi-label">${escapeHtml(c.label)}</span>
             ${c.delta}
           </div>
-          <div class="kpi-value mono ${c.valueClass}">${c.value}</div>
+          <div class="kpi-value mono ${c.valueClass}">${c.valueHtml}</div>
           <div class="kpi-sub mono">${c.sub}</div>
         </button>
       `
@@ -698,15 +950,11 @@
     dom.kpiSection.querySelectorAll('[data-kpi-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const act = btn.getAttribute('data-kpi-action');
-        if (act === 'rust-workspace') {
-          state.rustFilter.tier = 'workspace';
+        if (act === 'rust') {
+          state.rustFilter.tier = 'all';
           state.rustFilter.crate = null;
           switchTab('rust', true);
-        } else if (act === 'rust-bridge') {
-          state.rustFilter.tier = 'bridge';
-          state.rustFilter.crate = null;
-          switchTab('rust', true);
-        } else if (act === 'releases' || act === 'features' || act === 'community') {
+        } else if (VALID_TABS.has(act)) {
           switchTab(act, true);
         }
       });
@@ -794,9 +1042,7 @@
     const jumpBtn = $('jump-breaking-btn');
     if (jumpBtn) {
       jumpBtn.addEventListener('click', () => {
-        const hasRelAction = (r.releases || []).some((rel) => (rel.action_required || []).length > 0);
-        const hasBreaking = (r.breaking_changes || []).length > 0;
-        switchTab(hasBreaking ? 'community' : hasRelAction ? 'releases' : 'community', true);
+        switchTab('security', true);
       });
     }
 
@@ -810,6 +1056,7 @@
     const lensRel = normalizeChannelRelease(lens.latest_release, lens.repo || 'BerriAI/lens');
     const lensMergedCount = (lens.merged_prs || []).length;
     const lensOpenCount = (lens.new_open_prs || []).length;
+    const lensIssuesCount = Array.isArray(lens.recent_issues) ? lens.recent_issues.length : 0;
     const rustTotal = (r.stats && r.stats.rust_total_prs) ?? (r.rust_changes || []).length;
 
     dom.briefingRust.innerHTML = `
@@ -853,6 +1100,7 @@
             <a href="https://github.com/BerriAI/lens" target="_blank" rel="noopener noreferrer" class="lens-mini-link">BerriAI/lens ↗</a>
             <span>合入 ${formatNumber(lensMergedCount)}</span>
             <span>新开 PR ${formatNumber(lensOpenCount)}</span>
+            ${lensIssuesCount > 0 ? `<span>Issue ${formatNumber(lensIssuesCount)}</span>` : ''}
           </div>
           ${
             lensRel
@@ -868,12 +1116,52 @@
         filterByCrate(btn.getAttribute('data-filter-crate'));
       });
     });
+
+    // Optional Full-Width Latest Official Blog Callout Strip
+    const blog = r.official_blog || null;
+    const blogPosts = blog && Array.isArray(blog.posts) ? blog.posts : [];
+    const newBlogPosts = blogPosts.filter((p) => p.is_new_in_window);
+    const hasNewBlog = Boolean(
+      blog && (Number(blog.new_in_window_count || 0) > 0 || newBlogPosts.length > 0)
+    );
+
+    if (hasNewBlog) {
+      const lead = newBlogPosts[0] || blogPosts[0] || null;
+      const newCount = Math.max(Number(blog.new_in_window_count || 0), newBlogPosts.length);
+      const leadTitle = lead ? lead.title_zh || lead.title : 'LiteLLM 官方博客新文发布';
+      const pubDate = lead && lead.published_at ? formatRawUtcDate(lead.published_at) : '';
+      const mergedDate = lead && lead.merged_at ? formatShanghaiDate(lead.merged_at) : '';
+      const prNote = lead && lead.pr_number ? ` · PR #${lead.pr_number}` : '';
+      const dateMeta =
+        pubDate && mergedDate && pubDate !== mergedDate
+          ? `${pubDate} 署期 / ${mergedDate} 合入${prNote}`
+          : `${mergedDate || pubDate}${prNote}`;
+      const moreNote = newCount > 1 ? ` 等 ${formatNumber(newCount)} 篇` : '';
+
+      dom.briefingBlogStrip.hidden = false;
+      dom.briefingBlogStrip.innerHTML = `
+        <div class="briefing-blog-main">
+          <span class="briefing-blog-badge mono">官方博客 · 今日新发布</span>
+          <span class="briefing-blog-title">${escapeHtml(leadTitle)}${escapeHtml(moreNote)}</span>
+          ${dateMeta ? `<span class="briefing-blog-meta mono">${escapeHtml(dateMeta)}</span>` : ''}
+        </div>
+        <button type="button" class="briefing-blog-cta" id="jump-blog-strip-btn">查看官方博客与公告 →</button>
+      `;
+
+      dom.briefingBlogStrip.onclick = () => {
+        switchTab('blog', true);
+      };
+    } else {
+      dom.briefingBlogStrip.hidden = true;
+      dom.briefingBlogStrip.innerHTML = '';
+      dom.briefingBlogStrip.onclick = null;
+    }
   }
 
   // ---------- 4A. Custom SVG Trend Chart ----------
   function renderTrendChart() {
     const recentDesc = state.days.slice(0, MAX_TREND_DAYS);
-    const series = [...recentDesc].reverse(); // chronological left -> right
+    const series = [...recentDesc].reverse();
     dom.trendTitle.textContent = `近 ${series.length} 日社区与 Rust 趋势`;
 
     if (series.length === 0) {
@@ -902,7 +1190,6 @@
 
     const yFor = (val) => padT + plotH - (Math.max(0, val) / yMax) * plotH;
 
-    // Horizontal reference lines
     const gridLinesSvg = ticks
       .map((tick, idx) => {
         const y = yFor(tick);
@@ -914,7 +1201,6 @@
       })
       .join('');
 
-    // Rust trend polyline coordinates
     const linePts = series.map((day, idx) => {
       const rustVal = Number((day.stats && day.stats.rust_total_prs) || 0);
       const cx = padL + colW * idx + colW / 2;
@@ -946,8 +1232,7 @@
             ? `<text x="${cx.toFixed(1)}" y="${valLabelY.toFixed(1)}" text-anchor="middle" class="trend-val-label">${total}</text>`
             : '';
 
-        // Release diamond marker cleanly above value label
-        const markerY = Math.max(10, (showTopCounts ? valLabelY - 12 : totalY - 10));
+        const markerY = Math.max(10, showTopCounts ? valLabelY - 12 : totalY - 10);
         const releaseMarker =
           rels > 0
             ? `<polygon points="${cx.toFixed(1)},${(markerY - 4.5).toFixed(1)} ${(cx + 4.5).toFixed(1)},${markerY.toFixed(1)} ${cx.toFixed(1)},${(markerY + 4.5).toFixed(1)} ${(cx - 4.5).toFixed(1)},${markerY.toFixed(1)}" class="trend-release-marker" />`
@@ -975,9 +1260,7 @@
       .join('');
 
     const trendLineSvg =
-      series.length > 1
-        ? `<polyline points="${linePts.join(' ')}" class="trend-rust-line" />`
-        : '';
+      series.length > 1 ? `<polyline points="${linePts.join(' ')}" class="trend-rust-line" />` : '';
 
     const sumPrs = series.reduce((acc, d) => acc + Number((d.stats && d.stats.merged_prs) || 0), 0);
     const sumRust = series.reduce((acc, d) => acc + Number((d.stats && d.stats.rust_total_prs) || 0), 0);
@@ -1016,6 +1299,14 @@
       const buildTip = () => {
         const st = day.stats || {};
         const isCurrent = date === state.currentDate;
+        const issueRow =
+          st.issues_substantive_discussions !== undefined
+            ? `<div class="tt-row"><span>Issue 实质讨论</span><span class="tt-val mono">${formatNumber(st.issues_substantive_discussions)} (新 ${formatNumber(st.issues_created || 0)} / 关 ${formatNumber(st.issues_closed || 0)})</span></div>`
+            : '';
+        const blogRow =
+          Number(st.blog_posts_new || 0) > 0
+            ? `<div class="tt-row"><span>官方博客新文</span><span class="tt-val teal mono">+${formatNumber(st.blog_posts_new)} 篇</span></div>`
+            : '';
         return `
           <div class="tt-title mono">
             <span>${escapeHtml(date)}</span>
@@ -1026,6 +1317,8 @@
           <div class="tt-row"><span>Workspace / Bridge</span><span class="tt-val mono">${formatNumber(st.rust_workspace_prs || 0)} / ${formatNumber(st.rust_bridge_prs || 0)}</span></div>
           <div class="tt-row"><span>Rust 增删行</span><span class="mono"><span class="tt-val add">+${formatNumber(st.rust_additions || 0)}</span> / <span class="tt-val del">-${formatNumber(st.rust_deletions || 0)}</span></span></div>
           <div class="tt-row"><span>新发 Release</span><span class="tt-val teal mono">${formatNumber(st.releases || 0)}</span></div>
+          ${issueRow}
+          ${blogRow}
           <div class="tt-foot">${isCurrent ? '当前展示此日期日报' : '点击切换至该日期'}</div>
         `;
       };
@@ -1057,8 +1350,7 @@
       .sort(
         (a, b) =>
           (b.pr_count || 0) - (a.pr_count || 0) ||
-          (Number(b.additions || 0) + Number(b.deletions || 0)) -
-            (Number(a.additions || 0) + Number(a.deletions || 0))
+          Number(b.additions || 0) + Number(b.deletions || 0) - (Number(a.additions || 0) + Number(a.deletions || 0))
       )
       .slice(0, 10);
 
@@ -1226,26 +1518,7 @@
   }
 
   // ---------- Tab Management ----------
-  function renderTabCounts() {
-    const r = state.report;
-    const rustCount = (r.rust_changes || []).length;
-    const relCount = (r.releases || []).length;
-    const prCount = (r.prs || []).length;
-    const comm = r.community || {};
-    const communityCount =
-      (r.breaking_changes || []).length +
-      (r.security_items || []).length +
-      (comm.security_advisories || []).length +
-      (comm.hot_issues || []).length;
-
-    dom.countRust.textContent = formatNumber(rustCount);
-    dom.countReleases.textContent = formatNumber(relCount);
-    dom.countFeatures.textContent = formatNumber(prCount);
-    dom.countCommunity.textContent = formatNumber(communityCount);
-  }
-
-  function switchTab(tabName, scrollIntoView = false) {
-    state.activeTab = tabName;
+  function syncTabDomState(tabName) {
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       const selected = btn.getAttribute('data-tab') === tabName;
       btn.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -1253,6 +1526,59 @@
     document.querySelectorAll('.tab-panel').forEach((panel) => {
       panel.hidden = panel.id !== `panel-${tabName}`;
     });
+  }
+
+  function renderTabCounts() {
+    const r = state.report;
+    const comm = r.community || {};
+    const blog = r.official_blog || null;
+
+    const rustCount = (r.rust_changes || []).length;
+    const relCount = (r.releases || []).length;
+    const prCount = (r.prs || []).length;
+
+    const issueIds = new Set();
+    for (const item of getActiveIssuesList(comm)) {
+      if (item && item.number) issueIds.add(item.number);
+    }
+    for (const item of comm.new_notable_issues || []) {
+      if (item && item.number) issueIds.add(item.number);
+    }
+    for (const item of comm.resolved_issues || []) {
+      if (item && item.number) issueIds.add(item.number);
+    }
+    const issuesTabCount = issueIds.size + (comm.discussions || []).length;
+
+    const blogPosts = blog && Array.isArray(blog.posts) ? blog.posts : [];
+    const blogNew =
+      (r.stats && r.stats.blog_posts_new) ??
+      (blog && blog.new_in_window_count) ??
+      blogPosts.filter((p) => p.is_new_in_window).length;
+
+    const securityCount =
+      (r.breaking_changes || []).length +
+      (r.security_items || []).length +
+      (comm.security_advisories || []).length;
+
+    dom.countRust.textContent = formatNumber(rustCount);
+    dom.countReleases.textContent = formatNumber(relCount);
+    dom.countFeatures.textContent = formatNumber(prCount);
+    dom.countIssues.textContent = formatNumber(issuesTabCount);
+    dom.countBlog.textContent = formatNumber(blogPosts.length);
+    dom.countSecurity.textContent = formatNumber(securityCount);
+
+    if (blogNew > 0) {
+      dom.badgeBlogNew.textContent = `+${formatNumber(blogNew)} 新`;
+      dom.badgeBlogNew.hidden = false;
+    } else {
+      dom.badgeBlogNew.hidden = true;
+    }
+  }
+
+  function switchTab(tabName, scrollIntoView = false) {
+    if (!VALID_TABS.has(tabName)) return;
+    state.activeTab = tabName;
+    syncTabDomState(tabName);
     renderActiveTab();
     renderCategoriesChart();
     if (scrollIntoView) {
@@ -1266,7 +1592,9 @@
     if (state.activeTab === 'rust') renderRustTab();
     else if (state.activeTab === 'releases') renderReleasesTab();
     else if (state.activeTab === 'features') renderFeaturesTab();
-    else if (state.activeTab === 'community') renderCommunityTab();
+    else if (state.activeTab === 'issues') renderIssuesTab();
+    else if (state.activeTab === 'blog') renderBlogTab();
+    else if (state.activeTab === 'security') renderSecurityTab();
   }
 
   // ---------- Tab 1: Rust Deep Dive ----------
@@ -1325,7 +1653,6 @@
     dom.rustSortSelect.value = state.rustFilter.sort;
     dom.rustSearchInput.value = state.rustFilter.query;
 
-    // Filter items
     const q = state.rustFilter.query.trim().toLowerCase();
     let filtered = allChanges.filter((item) => {
       if (state.rustFilter.tier === 'workspace' && item.tier !== 'workspace') return false;
@@ -1351,7 +1678,6 @@
       return true;
     });
 
-    // Sort items
     const tierRank = { workspace: 0, bridge: 1, other: 2 };
     filtered = [...filtered].sort((a, b) => {
       if (state.rustFilter.sort === 'lines') {
@@ -1403,6 +1729,7 @@
       });
     }
 
+    renderRustIssuesRoadmap();
     renderLensSection();
   }
 
@@ -1481,7 +1808,7 @@
         <div class="pr-body">
           ${
             hasZh
-              ? `<div class="pr-summary-zh"><a href="${escapeHtml(prHref)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.summary_zh)}</a></div>
+              ? `<div class="pr-summary-zh"><a href="${escapeHtml(prHref)}" target="_blank" rel="noopener noreferrer">${formatInlineCode(item.summary_zh)}</a></div>
                  <div class="pr-title-en">${escapeHtml(item.title)}</div>`
               : `<a href="${escapeHtml(prHref)}" target="_blank" rel="noopener noreferrer" class="pr-title-primary">${escapeHtml(item.title)}</a>`
           }
@@ -1491,18 +1818,214 @@
     `;
   }
 
+  function renderRustIssuesRoadmap() {
+    const r = state.report || {};
+    const comm = r.community || {};
+    const blog = r.official_blog || {};
+
+    // Collect Rust-related issues across active, notable, resolved (deduplicated)
+    const rustIssues = [];
+    const seen = new Set();
+    const resolvedSet = new Set((comm.resolved_issues || []).map((i) => i && i.number).filter(Boolean));
+    const issueSources = [
+      ...(Array.isArray(comm.active_issue_discussions) ? comm.active_issue_discussions : comm.hot_issues || []),
+      ...(comm.new_notable_issues || []),
+      ...(comm.resolved_issues || []),
+    ];
+    for (const iss of issueSources) {
+      if (!iss || !iss.number || seen.has(iss.number)) continue;
+      if (isRustOnlyItem(iss)) {
+        seen.add(iss.number);
+        rustIssues.push(iss);
+      }
+    }
+
+    // Find pinned Rust Migration discussion (#48869 or is_pinned_rust)
+    const allDiscussions = [
+      ...(comm.discussions || []),
+      ...(blog.announcement_discussions || []),
+    ];
+    const pinnedRust = allDiscussions.find(
+      (d) => d && (d.is_pinned_rust || Number(d.number) === 48869 || /rust\s+migration/i.test(d.title || ''))
+    );
+
+    if (rustIssues.length === 0 && !pinnedRust) {
+      dom.rustIssuesRoadmap.hidden = true;
+      dom.rustIssuesRoadmap.innerHTML = '';
+      return;
+    }
+
+    const bothCols = rustIssues.length > 0 && Boolean(pinnedRust);
+
+    const issuesColHtml =
+      rustIssues.length > 0
+        ? `
+        <div class="rust-roadmap-col">
+          <div class="rust-roadmap-subhead mono">
+            <span>Rust 相关热点 Issue</span>
+            <span>${formatNumber(rustIssues.length)} 条</span>
+          </div>
+          <div class="rust-roadmap-list">
+            ${rustIssues
+              .slice(0, 4)
+              .map((iss) => {
+                const href = safeUrl(iss.url);
+                const winComments = Number(iss.substantive_comments_in_window ?? iss.comments_in_window ?? 0);
+                const reason = String(iss.state_reason || '').toUpperCase();
+                const rawState = String(iss.state || '').toUpperCase();
+                const isClosed =
+                  rawState === 'CLOSED' ||
+                  Boolean(iss.closed_at) ||
+                  reason === 'COMPLETED' ||
+                  reason === 'NOT_PLANNED' ||
+                  (!iss.state && resolvedSet.has(iss.number));
+                const isReopened = rawState === 'REOPENED' || reason === 'REOPENED';
+                let stateLabel = 'OPEN';
+                let stateCls = 'state-open';
+                if (isReopened && !isClosed) {
+                  stateLabel = 'REOPENED';
+                  stateCls = 'badge-reopened';
+                } else if (isClosed) {
+                  stateCls = 'state-closed';
+                  if (reason === 'COMPLETED') stateLabel = 'CLOSED · 已解决';
+                  else if (reason === 'NOT_PLANNED') stateLabel = 'CLOSED · 不计划';
+                  else stateLabel = 'CLOSED';
+                }
+                return `
+                <article class="rust-roadmap-item">
+                  <div class="rust-roadmap-item-meta mono">
+                    <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-num">#${escapeHtml(iss.number)}</a>
+                    <span class="badge ${stateCls}">${escapeHtml(stateLabel)}</span>
+                    ${iss.priority ? `<span class="badge ${String(iss.priority).toLowerCase().includes('p0') ? 'priority-p0' : String(iss.priority).toLowerCase().includes('p1') ? 'priority-p1' : 'badge-branch'}">${escapeHtml(String(iss.priority).toUpperCase())}</span>` : ''}
+                    ${winComments > 0 ? `<span class="badge badge-activity">+${formatNumber(winComments)} 条新评</span>` : ''}
+                    ${iss.has_maintainer_reply ? `<span class="badge badge-maintainer">维护者已回复</span>` : ''}
+                  </div>
+                  ${
+                    iss.summary_zh
+                      ? `<div class="rust-roadmap-summary">${linkifyRefs(iss.summary_zh)}</div>
+                         <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-title-en">${escapeHtml(iss.title)}</a>`
+                      : `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-title-primary">${escapeHtml(iss.title)}</a>`
+                  }
+                </article>
+              `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `
+        : '';
+
+    const roadmapColHtml = pinnedRust
+      ? `
+        <div class="rust-roadmap-col">
+          <div class="rust-roadmap-subhead mono">
+            <span>官方 Rust 迁移路线图</span>
+            <span>置顶追踪</span>
+          </div>
+          <article class="rust-roadmap-item">
+            <div class="rust-roadmap-item-meta mono">
+              <a href="${escapeHtml(safeUrl(pinnedRust.url))}" target="_blank" rel="noopener noreferrer" class="pr-num">#${escapeHtml(pinnedRust.number)}</a>
+              <span class="badge badge-pinned-rust">置顶 Rust 迁移</span>
+              <span>${formatNumber(pinnedRust.comments || 0)} 回复</span>
+              ${pinnedRust.updated_at ? `<span>更新于 ${escapeHtml(formatShanghaiDate(pinnedRust.updated_at))}</span>` : ''}
+            </div>
+            <a href="${escapeHtml(safeUrl(pinnedRust.url))}" target="_blank" rel="noopener noreferrer" class="pr-title-primary">${escapeHtml(pinnedRust.title)}</a>
+            ${
+              pinnedRust.summary_zh
+                ? `<div class="rust-roadmap-summary">${linkifyRefs(pinnedRust.summary_zh)}</div>`
+                : pinnedRust.latest_reply_excerpt
+                  ? `<div class="comment-excerpt-box"><p class="comment-excerpt-text">${escapeHtml(truncateText(pinnedRust.latest_reply_excerpt, 200))}</p></div>`
+                  : ''
+            }
+          </article>
+        </div>
+      `
+      : '';
+
+    dom.rustIssuesRoadmap.hidden = false;
+    dom.rustIssuesRoadmap.innerHTML = `
+      <div class="rust-roadmap-head">
+        <div>
+          <span class="kicker rust mono">RUST ISSUES &amp; ROADMAP</span>
+          <h3 class="rust-roadmap-title">Rust 相关热点 Issue 与迁移路线图</h3>
+        </div>
+        <button type="button" class="text-action-btn" id="jump-rust-issues-btn" style="color:var(--rust)">在 Issue 动态讨论中查看 →</button>
+      </div>
+      <div class="rust-roadmap-grid ${bothCols ? '' : 'is-single'}">
+        ${issuesColHtml}
+        ${roadmapColHtml}
+      </div>
+    `;
+
+    const jumpRustIssuesBtn = $('jump-rust-issues-btn');
+    if (jumpRustIssuesBtn) {
+      jumpRustIssuesBtn.addEventListener('click', () => {
+        state.issuesFilter.subtab = rustIssues.length > 0 ? 'active' : 'discussions';
+        state.issuesFilter.rustOnly = rustIssues.length > 0;
+        state.issuesFilter.domain = null;
+        switchTab('issues', true);
+      });
+    }
+  }
+
   function renderLensSection() {
     const lens = (state.report && state.report.lens) || {};
     const repo = lens.repo || 'BerriAI/lens';
     const rel = normalizeChannelRelease(lens.latest_release, repo);
     const merged = Array.isArray(lens.merged_prs) ? lens.merged_prs : [];
     const opened = Array.isArray(lens.new_open_prs) ? lens.new_open_prs : [];
+    const hasIssuesField = Array.isArray(lens.recent_issues);
+    const recentIssues = hasIssuesField ? lens.recent_issues : [];
+
+    const issuesBlockHtml = hasIssuesField
+      ? `
+        <div class="lens-block">
+          <div class="lens-block-title">
+            <span>近期 Issue 动态</span>
+            <span class="mono">${formatNumber(recentIssues.length)}</span>
+          </div>
+          ${
+            recentIssues.length > 0
+              ? `<ul class="lens-pr-list">
+                  ${recentIssues
+                    .map((iss) => {
+                      const href = safeUrl(iss.url);
+                      const stLower = String(iss.state || 'open').toLowerCase();
+                      const stCls = stLower === 'open' ? 'state-open' : 'state-closed';
+                      return `
+                    <li class="lens-pr-item">
+                      <div>
+                        <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-num mono">#${escapeHtml(iss.number)}</a>
+                        <span class="badge ${stCls} mono">${escapeHtml(stLower.toUpperCase())}</span>
+                        <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(iss.title)}</a>
+                      </div>
+                      ${iss.summary_zh ? `<div class="lens-issue-summary">${linkifyRefs(iss.summary_zh, repo)}</div>` : ''}
+                      ${
+                        !iss.summary_zh && iss.latest_comment_excerpt
+                          ? `<div class="lens-issue-excerpt">${escapeHtml(truncateText(iss.latest_comment_excerpt, 150))}</div>`
+                          : ''
+                      }
+                      <div class="lens-pr-meta mono">
+                        ${iss.author ? `@${escapeHtml(iss.author)}` : ''}
+                        ${iss.comments !== undefined ? ` · ${formatNumber(iss.comments)} 评` : ''}
+                        ${iss.updated_at ? ` · ${escapeHtml(formatShanghaiDateTime(iss.updated_at, false))}` : ''}
+                      </div>
+                    </li>
+                  `;
+                    })
+                    .join('')}
+                </ul>`
+              : `<div class="lens-pr-meta">近期无活跃 Issue 记录。</div>`
+          }
+        </div>
+      `
+      : '';
 
     dom.lensSection.innerHTML = `
       <div class="lens-header">
         <div class="lens-title-wrap">
           <h3 class="lens-title mono">伴生 Rust 仓库 · <a href="https://github.com/${escapeHtml(repo)}" target="_blank" rel="noopener noreferrer" class="inline-pr-link">${escapeHtml(repo)} ↗</a></h3>
-          <span class="lens-meta">Tracing & Investigation 独立 Rust 引擎</span>
+          <span class="lens-meta">Tracing &amp; Investigation 独立 Rust 引擎</span>
         </div>
         <div class="lens-meta mono">
           ${
@@ -1512,7 +2035,7 @@
           }
         </div>
       </div>
-      <div class="lens-grid">
+      <div class="lens-grid ${hasIssuesField ? 'lens-grid-3' : ''}">
         <div class="lens-block">
           <div class="lens-block-title">
             <span>窗口内合入 PR</span>
@@ -1572,11 +2095,42 @@
               : `<div class="lens-pr-meta">该采集窗口内无新开 PR。</div>`
           }
         </div>
+
+        ${issuesBlockHtml}
       </div>
     `;
   }
 
   // ---------- Tab 2: Releases ----------
+  function renderCuratedChangelogCards(items, maxItems = 6) {
+    return items
+      .slice(0, maxItems)
+      .map((item) => {
+        const href = safeUrl(item.url);
+        const versions = Array.isArray(item.versions) ? item.versions : [];
+        const points = Array.isArray(item.points) ? item.points : [];
+        return `
+          <article class="changelog-card">
+            <div class="changelog-card-head mono">
+              <div class="changelog-versions">
+                ${versions.map((v) => `<span class="channel-kind stable">${escapeHtml(v)}</span>`).join('')}
+              </div>
+              ${item.published_at ? `<span>${escapeHtml(formatShanghaiDate(item.published_at))}</span>` : ''}
+            </div>
+            <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="changelog-card-title">${escapeHtml(item.title)} ↗</a>
+            ${
+              points.length > 0
+                ? `<ul class="changelog-points">
+                    ${points.slice(0, 4).map((pt) => `<li>${linkifyRefs(pt)}</li>`).join('')}
+                  </ul>`
+                : ''
+            }
+          </article>
+        `;
+      })
+      .join('');
+  }
+
   function renderReleasesTab() {
     const r = state.report;
     const releases = Array.isArray(r.releases) ? r.releases : [];
@@ -1695,7 +2249,26 @@
         </div>
       `;
 
-    dom.releasesContent.innerHTML = snapshotHtml + releasesHtml;
+    const curated =
+      r.official_blog && Array.isArray(r.official_blog.recent_curated_changelog)
+        ? r.official_blog.recent_curated_changelog
+        : [];
+    const curatedHtml =
+      curated.length > 0
+        ? `
+        <section class="curated-changelog-section">
+          <div class="community-block-head">
+            <h3 class="community-block-title">官方 Changelog 精选 · docs.litellm.ai</h3>
+            <a href="https://docs.litellm.ai/release_notes/" target="_blank" rel="noopener noreferrer" class="inline-pr-link mono">全部 Release Notes ↗</a>
+          </div>
+          <div class="changelog-grid">
+            ${renderCuratedChangelogCards(curated, 6)}
+          </div>
+        </section>
+      `
+        : '';
+
+    dom.releasesContent.innerHTML = snapshotHtml + releasesHtml + curatedHtml;
   }
 
   // ---------- Tab 3: All Features / PR Browser ----------
@@ -1705,7 +2278,6 @@
     const cats = Array.isArray(r.categories) ? r.categories : [];
     const catNameMap = new Map(cats.map((c) => [c.id, c.name_zh || CATEGORY_FALLBACK_NAMES[c.id] || c.id]));
 
-    // Theme filter chips
     const sortedCats = [...cats].sort((a, b) => Number(b.count || 0) - Number(a.count || 0));
     const themeOptions = [{ id: 'all', name_zh: '全部领域', count: allPrs.length }, ...sortedCats];
 
@@ -1730,7 +2302,6 @@
       });
     });
 
-    // CC type filters
     const ccGroups = [
       { id: 'all', label: '全部类型' },
       { id: 'feat', label: 'feat' },
@@ -1761,7 +2332,6 @@
     dom.featuresRustOnly.checked = state.featuresFilter.rustOnly;
     dom.featuresSearchInput.value = state.featuresFilter.query;
 
-    // Theme highlights box when a specific theme is selected
     const activeCat =
       state.featuresFilter.theme !== 'all'
         ? cats.find((c) => c.id === state.featuresFilter.theme)
@@ -1780,7 +2350,6 @@
       dom.featuresHighlightsSlot.innerHTML = '';
     }
 
-    // Filter PRs
     const q = state.featuresFilter.query.trim().toLowerCase();
     const filtered = allPrs.filter((pr) => {
       if (state.featuresFilter.theme !== 'all' && pr.category !== state.featuresFilter.theme) return false;
@@ -1842,11 +2411,8 @@
       return;
     }
 
-    dom.featuresPrList.innerHTML = visible
-      .map((pr) => renderGeneralPrRow(pr, catNameMap))
-      .join('');
+    dom.featuresPrList.innerHTML = visible.map((pr) => renderGeneralPrRow(pr, catNameMap)).join('');
 
-    // Pagination bar
     if (visible.length < filtered.length) {
       const remaining = filtered.length - visible.length;
       const nextChunk = Math.min(PAGE_SIZE, remaining);
@@ -1910,7 +2476,7 @@
         <div class="pr-body">
           ${
             hasZh
-              ? `<div class="pr-summary-zh"><a href="${escapeHtml(prHref)}" target="_blank" rel="noopener noreferrer">${escapeHtml(pr.summary_zh)}</a></div>
+              ? `<div class="pr-summary-zh"><a href="${escapeHtml(prHref)}" target="_blank" rel="noopener noreferrer">${formatInlineCode(pr.summary_zh)}</a></div>
                  <div class="pr-title-en">${escapeHtml(pr.title)}</div>`
               : `<a href="${escapeHtml(prHref)}" target="_blank" rel="noopener noreferrer" class="pr-title-primary">${escapeHtml(pr.title)}</a>`
           }
@@ -1919,15 +2485,906 @@
     `;
   }
 
-  // ---------- Tab 4: Security, Breaking & Community ----------
-  function renderCommunityTab() {
+  // ---------- Tab 4: Issue Dynamics & GitHub Discussions ----------
+  function renderIssuesTab() {
+    const r = state.report;
+    const st = r.stats || {};
+    const comm = r.community || {};
+
+    const activeList = getActiveIssuesList(comm);
+    const notableList = Array.isArray(comm.new_notable_issues) ? comm.new_notable_issues : [];
+    const resolvedList = Array.isArray(comm.resolved_issues) ? comm.resolved_issues : [];
+    const discussionsList = Array.isArray(comm.discussions) ? comm.discussions : [];
+
+    // 1. Issue Pulse Strip
+    const created = comm.issues_created ?? st.issues_created ?? 0;
+    const updated = comm.issues_updated ?? st.issues_updated ?? 0;
+    const closed = comm.issues_closed ?? st.issues_closed;
+    const closedComp = comm.issues_closed_completed;
+    const closedNotPlanned = comm.issues_closed_not_planned;
+    const activeCommented = comm.issues_active_commented ?? st.issues_active_commented;
+    const substantive = comm.issues_substantive_discussions ?? st.issues_substantive_discussions;
+    const commentsInWin = comm.issue_comments_in_window ?? st.issue_comments_in_window;
+    const discActive =
+      st.discussions_active ??
+      discussionsList.filter((d) => Number(d.comments_in_window || 0) > 0 || d.is_new_in_window).length;
+
+    const closedSub =
+      closedComp !== undefined || closedNotPlanned !== undefined
+        ? `completed ${formatNumber(closedComp || 0)} · not_planned ${formatNumber(closedNotPlanned || 0)}`
+        : closed !== undefined
+          ? '窗口内关闭总计'
+          : `窗口更新 ${formatNumber(updated)}`;
+
+    const subSub =
+      activeCommented !== undefined
+        ? `全部有评 ${formatNumber(activeCommented)}（已滤模板关闭）`
+        : `跟踪高热 ${formatNumber(activeList.length)} 条`;
+
+    dom.issuesPulseStrip.innerHTML = `
+      <div class="pulse-cell">
+        <span class="pulse-label">新建 Issue</span>
+        <span class="pulse-val mono">${formatNumber(created)}</span>
+        <span class="pulse-sub mono">窗口内更新 ${formatNumber(updated)}</span>
+      </div>
+      <div class="pulse-cell">
+        <span class="pulse-label">已关闭 Issue</span>
+        <span class="pulse-val accent-teal mono">${closed !== undefined ? formatNumber(closed) : '—'}</span>
+        <span class="pulse-sub mono">${escapeHtml(closedSub)}</span>
+      </div>
+      <div class="pulse-cell">
+        <span class="pulse-label">实质讨论帖</span>
+        <span class="pulse-val accent-rust mono">${substantive !== undefined ? formatNumber(substantive) : formatNumber(activeList.length)}</span>
+        <span class="pulse-sub mono">${escapeHtml(subSub)}</span>
+      </div>
+      <div class="pulse-cell">
+        <span class="pulse-label">窗口评论总数</span>
+        <span class="pulse-val mono">${commentsInWin !== undefined ? formatNumber(commentsInWin) : '—'}</span>
+        <span class="pulse-sub mono">社区与维护者人工互动</span>
+      </div>
+      <div class="pulse-cell">
+        <span class="pulse-label">活跃 Discussions</span>
+        <span class="pulse-val mono">${formatNumber(discActive)}</span>
+        <span class="pulse-sub mono">追踪 ${formatNumber(discussionsList.length)} 主题</span>
+      </div>
+    `;
+
+    // 2. Domain & Kind/Priority Distribution Mini-Charts
+    const bd = comm.issue_breakdown || null;
+    const domainEntries =
+      bd && bd.by_domain
+        ? Object.entries(bd.by_domain)
+            .filter(([, v]) => Number(v) > 0)
+            .sort((a, b) => Number(b[1]) - Number(a[1]))
+            .slice(0, 8)
+        : [];
+    const kindObj = (bd && bd.by_kind) || {};
+    const kindTotal = Object.values(kindObj).reduce((acc, v) => acc + Number(v || 0), 0);
+    const prioObj = (bd && bd.by_priority) || {};
+    const prioTotal = Object.values(prioObj).reduce((acc, v) => acc + Number(v || 0), 0);
+    const providerEntries =
+      bd && bd.by_provider
+        ? Object.entries(bd.by_provider)
+            .filter(([, v]) => Number(v) > 0)
+            .sort((a, b) => Number(b[1]) - Number(a[1]))
+            .slice(0, 8)
+        : [];
+
+    if (domainEntries.length > 0 || kindTotal > 0 || prioTotal > 0) {
+      const maxDomain = Math.max(...domainEntries.map(([, v]) => Number(v)), 1);
+      const domainsCardHtml = `
+        <div class="issue-viz-card">
+          <div class="issue-viz-head">
+            <h3 class="issue-viz-title">Issue 领域分布（by_domain）</h3>
+            <span class="issue-viz-hint mono">${
+              state.issuesFilter.domain ? `已筛选: ${escapeHtml(state.issuesFilter.domain)}` : '点击领域筛选'
+            }</span>
+          </div>
+          ${
+            domainEntries.length > 0
+              ? `<div class="domain-hbar-list">
+                  ${domainEntries
+                    .map(([domName, count]) => {
+                      const pct = Math.max(5, Math.round((Number(count) / maxDomain) * 100));
+                      const isAct = state.issuesFilter.domain === domName;
+                      return `
+                      <button type="button" class="domain-hbar-row ${isAct ? 'is-active' : ''}" data-issue-domain="${escapeHtml(domName)}" title="点击按领域 ${escapeHtml(domName)} 筛选 Issue">
+                        <span class="domain-hbar-name mono">${escapeHtml(domName)}</span>
+                        <span class="domain-hbar-track" aria-hidden="true">
+                          <span class="domain-hbar-fill" style="display:block;width:${pct}%"></span>
+                        </span>
+                        <span class="domain-hbar-val mono">${formatNumber(count)}</span>
+                      </button>
+                    `;
+                    })
+                    .join('')}
+                </div>`
+              : `<div class="lens-pr-meta">当日暂无 domain 标签统计。</div>`
+          }
+        </div>
+      `;
+
+      const kindKeys = ['bug', 'feature', 'regression', 'other'];
+      const kindSegs = kindKeys
+        .map((k) => {
+          const val = Number(kindObj[k] || 0);
+          if (val <= 0 || kindTotal <= 0) return '';
+          const pct = (val / kindTotal) * 100;
+          return `<span class="kind-seg-${k}" style="width:${pct.toFixed(1)}%" title="${ISSUE_KIND_LABELS[k]}: ${val}"></span>`;
+        })
+        .join('');
+      const kindLegendHtml = kindKeys
+        .filter((k) => Number(kindObj[k] || 0) > 0)
+        .map(
+          (k) => `
+          <span class="kind-legend-item">
+            <i class="swatch kind-seg-${k}"></i>
+            <span>${ISSUE_KIND_LABELS[k]}</span>
+            <strong class="mono">${formatNumber(kindObj[k])}</strong>
+          </span>
+        `
+        )
+        .join('');
+
+      const prioKeys = ['p0', 'p1', 'p2', 'p3'];
+      const prioHtml = prioKeys
+        .map(
+          (pk) => `
+          <div class="prio-tile is-${pk}">
+            <span class="prio-tile-label mono">${pk.toUpperCase()}</span>
+            <span class="prio-tile-val mono">${formatNumber(prioObj[pk] || 0)}</span>
+          </div>
+        `
+        )
+        .join('');
+
+      const providersHtml =
+        providerEntries.length > 0
+          ? `
+          <div class="provider-strip">
+            <span class="provider-strip-label mono">Provider 热点:</span>
+            ${providerEntries
+              .map(
+                ([prov, cnt]) => `
+                <button type="button" class="domain-tag-btn" data-issue-provider="${escapeHtml(prov)}" title="点击按供应商 ${escapeHtml(prov)} 搜索">${escapeHtml(prov)} (${formatNumber(cnt)})</button>
+              `
+              )
+              .join('')}
+          </div>
+        `
+          : '';
+
+      const kindPrioCardHtml = `
+        <div class="issue-viz-card">
+          <div class="issue-viz-head">
+            <h3 class="issue-viz-title">类型与优先级分布</h3>
+            <span class="issue-viz-hint mono">新建分类统计</span>
+          </div>
+          ${
+            kindTotal > 0
+              ? `<div class="kind-bar-track" role="img" aria-label="Issue 类型分布条">${kindSegs}</div>
+                 <div class="kind-legend">${kindLegendHtml}</div>`
+              : `<div class="lens-pr-meta">当日无新建类型统计。</div>`
+          }
+          <div class="prio-grid">${prioHtml}</div>
+          ${providersHtml}
+        </div>
+      `;
+
+      dom.issuesVizRow.hidden = false;
+      dom.issuesVizRow.innerHTML = domainsCardHtml + kindPrioCardHtml;
+
+      dom.issuesVizRow.querySelectorAll('[data-issue-domain]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const domName = btn.getAttribute('data-issue-domain');
+          state.issuesFilter.domain = state.issuesFilter.domain === domName ? null : domName;
+          if (state.issuesFilter.domain && state.issuesFilter.subtab === 'discussions') {
+            state.issuesFilter.subtab = 'active';
+          }
+          renderIssuesTab();
+        });
+      });
+
+      dom.issuesVizRow.querySelectorAll('[data-issue-provider]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const prov = btn.getAttribute('data-issue-provider');
+          state.issuesFilter.query = state.issuesFilter.query.trim().toLowerCase() === prov.toLowerCase() ? '' : prov;
+          renderIssuesTab();
+        });
+      });
+    } else {
+      dom.issuesVizRow.hidden = true;
+      dom.issuesVizRow.innerHTML = '';
+    }
+
+    // 3. Community Pulse Narrative
+    if (comm.community_pulse_zh && comm.community_pulse_zh.trim()) {
+      dom.issuesPulseNarrative.hidden = false;
+      dom.issuesPulseNarrative.innerHTML = `
+        <span class="kicker mono" style="color:var(--teal)">COMMUNITY PULSE · 社区讨论脉搏</span>
+        <p class="community-pulse-copy">${linkifyRefs(comm.community_pulse_zh)}</p>
+      `;
+    } else {
+      dom.issuesPulseNarrative.hidden = true;
+      dom.issuesPulseNarrative.innerHTML = '';
+    }
+
+    // 4. Sub-filter Pills
+    const subtabs = [
+      { id: 'active', label: '高热讨论', count: activeList.length },
+      { id: 'notable', label: '重点新开', count: notableList.length },
+      { id: 'resolved', label: '最新解决', count: resolvedList.length },
+      { id: 'discussions', label: 'GitHub Discussions', count: discussionsList.length },
+    ];
+
+    dom.issuesSubtabFilters.innerHTML = subtabs
+      .map(
+        (t) => `
+        <button type="button" class="filter-chip ${state.issuesFilter.subtab === t.id ? 'is-active rust-accent' : ''}" data-issue-subtab="${t.id}">
+          <span>${t.label}</span>
+          <span class="chip-num mono">${formatNumber(t.count)}</span>
+        </button>
+      `
+      )
+      .join('');
+
+    dom.issuesSubtabFilters.querySelectorAll('[data-issue-subtab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.issuesFilter.subtab = btn.getAttribute('data-issue-subtab');
+        renderIssuesTab();
+      });
+    });
+
+    // Active Domain Pill
+    if (state.issuesFilter.domain) {
+      dom.issuesActiveDomainSlot.innerHTML = `
+        <span class="active-crate-pill mono">
+          domain: ${escapeHtml(state.issuesFilter.domain)}
+          <button type="button" class="active-crate-clear" id="clear-issue-domain-btn" aria-label="清除领域筛选" title="清除领域筛选">×</button>
+        </span>
+      `;
+      $('clear-issue-domain-btn').addEventListener('click', () => {
+        state.issuesFilter.domain = null;
+        renderIssuesTab();
+      });
+    } else {
+      dom.issuesActiveDomainSlot.innerHTML = '';
+    }
+
+    dom.issuesMaintainerOnly.checked = state.issuesFilter.maintainerOnly;
+    dom.issuesRustOnly.checked = state.issuesFilter.rustOnly;
+    dom.issuesSearchInput.value = state.issuesFilter.query;
+
+    // 5. Filter Active Subtab Items
+    const subtab = state.issuesFilter.subtab;
+    const rawItems =
+      subtab === 'active'
+        ? activeList
+        : subtab === 'notable'
+          ? notableList
+          : subtab === 'resolved'
+            ? resolvedList
+            : discussionsList;
+
+    const q = state.issuesFilter.query.trim().toLowerCase();
+    const domFilter = state.issuesFilter.domain ? state.issuesFilter.domain.toLowerCase() : null;
+
+    const filtered = rawItems.filter((item) => {
+      if (state.issuesFilter.maintainerOnly && !item.has_maintainer_reply) return false;
+      if (state.issuesFilter.rustOnly && !isRustOrPerfItem(item)) return false;
+      if (domFilter && subtab !== 'discussions') {
+        const itemDom = String(item.domain || '').toLowerCase();
+        const labelMatch = (item.labels || []).some((l) => String(l).toLowerCase() === `domain:${domFilter}`);
+        if (itemDom !== domFilter && !labelMatch) return false;
+      }
+      if (q) {
+        const parts = Array.isArray(item.participants) ? item.participants : [];
+        const hay = [
+          `#${item.number}`,
+          item.title,
+          item.summary_zh,
+          item.domain,
+          item.provider,
+          item.category,
+          item.priority,
+          item.author,
+          item.resolved_by,
+          item.latest_comment_author,
+          item.latest_comment_excerpt,
+          item.resolution_excerpt,
+          item.latest_reply_author,
+          item.latest_reply_excerpt,
+          ...(item.labels || []),
+          ...parts,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const hasFilter = Boolean(
+      domFilter || state.issuesFilter.maintainerOnly || state.issuesFilter.rustOnly || q
+    );
+    const subtabLabel = (subtabs.find((s) => s.id === subtab) || subtabs[0]).label;
+
+    dom.issuesResultsStatus.innerHTML = `
+      <span>${escapeHtml(subtabLabel)} · 显示 ${formatNumber(filtered.length)} / ${formatNumber(rawItems.length)} 条</span>
+      ${hasFilter ? `<button type="button" class="text-action-btn" id="reset-issues-filters" style="color:var(--rust)">重置筛选</button>` : ''}
+    `;
+
+    const resetBtn = $('reset-issues-filters');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        state.issuesFilter = {
+          subtab: state.issuesFilter.subtab,
+          domain: null,
+          maintainerOnly: false,
+          rustOnly: false,
+          query: '',
+        };
+        renderIssuesTab();
+      });
+    }
+
+    if (filtered.length === 0) {
+      dom.issuesList.innerHTML = `
+        <div class="empty-state">
+          <p class="empty-state-title">未匹配到符合条件的${subtab === 'discussions' ? ' GitHub Discussions' : ' Issue 动态'}</p>
+          <span>${hasFilter ? '可尝试取消维护者回复、Rust/性能、领域筛选或清空搜索词。' : '当前采集窗口该分组下暂无记录。'}</span>
+        </div>
+      `;
+      return;
+    }
+
+    dom.issuesList.innerHTML =
+      subtab === 'discussions'
+        ? filtered.map(renderDiscussionCard).join('')
+        : filtered.map((item) => renderIssueDiscussionCard(item, subtab)).join('');
+
+    dom.issuesList.querySelectorAll('[data-inline-domain]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dName = btn.getAttribute('data-inline-domain');
+        state.issuesFilter.domain = state.issuesFilter.domain === dName ? null : dName;
+        renderIssuesTab();
+      });
+    });
+  }
+
+  function renderIssueDiscussionCard(item, subtab) {
+    const href = safeUrl(item.url);
+    const stateRaw = String(item.state || (subtab === 'resolved' ? 'closed' : 'open')).toUpperCase();
+    const reason = String(item.state_reason || '').toUpperCase();
+    let stateLabel = stateRaw;
+    let stateCls = 'state-open';
+    if (stateRaw === 'REOPENED' || reason === 'REOPENED') {
+      stateLabel = 'REOPENED';
+      stateCls = 'badge-reopened';
+    } else if (stateRaw === 'CLOSED') {
+      stateCls = 'state-closed';
+      if (reason === 'COMPLETED') stateLabel = 'CLOSED · 已解决';
+      else if (reason === 'NOT_PLANNED') stateLabel = 'CLOSED · 不计划';
+    }
+
+    const prioRaw = String(item.priority || '').toUpperCase();
+    const prioCls = prioRaw.includes('P0')
+      ? 'priority-p0'
+      : prioRaw.includes('P1')
+        ? 'priority-p1'
+        : 'badge-branch';
+
+    const winComments = Number(item.substantive_comments_in_window ?? item.comments_in_window ?? 0);
+    const totalComments = Number(item.total_comments ?? item.comments ?? 0);
+    const participants = Array.isArray(item.participants) ? item.participants : [];
+    const participantCount = participants.length || (typeof item.participants === 'number' ? item.participants : 0);
+
+    let rustPerfBadge = '';
+    if (item.is_rust_related && item.is_perf_or_regression) {
+      rustPerfBadge = `<span class="badge badge-rust-perf">Rust · 性能</span>`;
+    } else if (item.is_rust_related) {
+      rustPerfBadge = `<span class="badge badge-rust-perf">Rust 相关</span>`;
+    } else if (item.is_perf_or_regression) {
+      rustPerfBadge = `<span class="badge badge-rust-perf">性能 / 退化</span>`;
+    }
+
+    const domainSel = state.issuesFilter.domain && item.domain && state.issuesFilter.domain === item.domain;
+    const domainHtml = item.domain
+      ? `<button type="button" class="domain-tag-btn ${domainSel ? 'is-selected' : ''}" data-inline-domain="${escapeHtml(item.domain)}" title="点击按领域 ${escapeHtml(item.domain)} 筛选">${escapeHtml(item.domain)}</button>`
+      : '';
+    const providerHtml = item.provider
+      ? `<span class="badge badge-branch mono">${escapeHtml(item.provider)}</span>`
+      : '';
+    const kindHtml =
+      item.kind && ISSUE_KIND_LABELS[item.kind]
+        ? `<span class="badge badge-cc mono">${escapeHtml(item.kind)}</span>`
+        : '';
+
+    const activityBits = [];
+    if (winComments > 0) {
+      const partText = participantCount > 0 ? ` · ${formatNumber(participantCount)} 人参与` : '';
+      activityBits.push(
+        `<span class="badge badge-activity">+${formatNumber(winComments)} 条新评${partText}</span>`
+      );
+    }
+    if (totalComments > 0) {
+      activityBits.push(`<span>共 ${formatNumber(totalComments)} 评</span>`);
+    } else if (subtab === 'notable') {
+      activityBits.push(`<span>0 评</span>`);
+    }
+    if (Number(item.reactions || 0) > 0) {
+      activityBits.push(`<span>+${formatNumber(item.reactions)} 表态</span>`);
+    }
+    if (subtab === 'resolved' && item.resolved_by) {
+      activityBits.push(`<span>由 @${escapeHtml(item.resolved_by)} 解决</span>`);
+    } else if (item.author) {
+      activityBits.push(`<span>@${escapeHtml(item.author)}</span>`);
+    }
+    const ts = subtab === 'resolved' ? item.closed_at || item.updated_at : item.updated_at || item.created_at;
+    if (ts) {
+      activityBits.push(`<span>${escapeHtml(formatShanghaiDateTime(ts, false))}</span>`);
+    }
+
+    const hasZh = Boolean(item.summary_zh && item.summary_zh.trim() && item.summary_zh.trim() !== (item.title || '').trim());
+
+    const excerptText = subtab === 'resolved' ? item.resolution_excerpt || item.latest_comment_excerpt : item.latest_comment_excerpt;
+    const excerptAuthor = subtab === 'resolved' ? item.resolved_by || item.latest_comment_author : item.latest_comment_author;
+    const excerptTime = subtab === 'resolved' ? item.closed_at || item.latest_comment_at : item.latest_comment_at;
+    const excerptLabel = subtab === 'resolved' && item.resolution_excerpt ? '解决摘录' : '最新评论摘录';
+
+    const excerptHtml = excerptText
+      ? `
+        <div class="comment-excerpt-box">
+          <div class="comment-excerpt-head mono">
+            <span>${excerptLabel}</span>
+            ${excerptAuthor ? `<span class="comment-excerpt-author">@${escapeHtml(excerptAuthor)}</span>` : ''}
+            ${excerptTime ? `<span>${escapeHtml(formatShanghaiDateTime(excerptTime, false))}</span>` : ''}
+          </div>
+          <p class="comment-excerpt-text">${escapeHtml(truncateText(excerptText, 240))}</p>
+        </div>
+      `
+      : '';
+
+    const participantsLine =
+      participants.length > 0
+        ? `<div class="issue-participants mono">参与讨论：${participants.slice(0, 6).map((p) => `@${escapeHtml(p)}`).join(' · ')}${participants.length > 6 ? ` 等 ${participants.length} 人` : ''}</div>`
+        : '';
+
+    return `
+      <article class="pr-row">
+        <div class="pr-row-head">
+          <div class="pr-tags">
+            <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-num mono">#${escapeHtml(item.number)}</a>
+            <span class="badge ${stateCls} mono">${escapeHtml(stateLabel)}</span>
+            ${prioRaw ? `<span class="badge ${prioCls} mono">${escapeHtml(prioRaw)}</span>` : ''}
+            ${kindHtml}
+            ${domainHtml}
+            ${providerHtml}
+            ${item.has_maintainer_reply ? `<span class="badge badge-maintainer">维护者已回复</span>` : ''}
+            ${rustPerfBadge}
+          </div>
+          <div class="pr-metrics mono">
+            ${activityBits.join('')}
+          </div>
+        </div>
+        <div class="pr-body">
+          ${
+            hasZh
+              ? `<div class="pr-summary-zh">${linkifyRefs(item.summary_zh)}</div>
+                 <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-title-en">${escapeHtml(item.title)} ↗</a>`
+              : `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-title-primary">${escapeHtml(item.title)}</a>`
+          }
+          ${participantsLine}
+        </div>
+        ${excerptHtml}
+      </article>
+    `;
+  }
+
+  function renderDiscussionCard(d) {
+    const href = safeUrl(d.url);
+    const cat = String(d.category || '').trim();
+    const catLower = cat.toLowerCase();
+    let catCls = 'badge-category';
+    if (catLower.includes('announcement')) catCls = 'badge-cat-announcements';
+    else if (catLower.includes('idea')) catCls = 'badge-cat-ideas';
+    else if (catLower.includes('q&a') || catLower.includes('qa')) catCls = 'badge-cat-qa';
+
+    const winComments = Number(d.comments_in_window || 0);
+    const totalComments = Number(d.comments || 0);
+    const upvotes = Number(d.upvotes || 0);
+    const hasZh = Boolean(d.summary_zh && d.summary_zh.trim() && d.summary_zh.trim() !== (d.title || '').trim());
+
+    const metrics = [];
+    if (winComments > 0) {
+      metrics.push(`<span class="badge badge-activity">+${formatNumber(winComments)} 新回复</span>`);
+    }
+    metrics.push(`<span>${formatNumber(totalComments)} 回复</span>`);
+    if (upvotes > 0) {
+      metrics.push(`<span>▲ ${formatNumber(upvotes)}</span>`);
+    }
+    if (d.author) {
+      metrics.push(`<span>@${escapeHtml(d.author)}</span>`);
+    }
+    if (d.updated_at) {
+      metrics.push(`<span>${escapeHtml(formatShanghaiDateTime(d.updated_at, false))}</span>`);
+    }
+
+    const excerptHtml = d.latest_reply_excerpt
+      ? `
+        <div class="comment-excerpt-box">
+          <div class="comment-excerpt-head mono">
+            <span>最新回复摘录</span>
+            ${d.latest_reply_author ? `<span class="comment-excerpt-author">@${escapeHtml(d.latest_reply_author)}</span>` : ''}
+            ${d.latest_reply_at ? `<span>${escapeHtml(formatShanghaiDateTime(d.latest_reply_at, false))}</span>` : ''}
+          </div>
+          <p class="comment-excerpt-text">${escapeHtml(truncateText(d.latest_reply_excerpt, 240))}</p>
+        </div>
+      `
+      : '';
+
+    return `
+      <article class="pr-row">
+        <div class="pr-row-head">
+          <div class="pr-tags">
+            <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-num mono">#${escapeHtml(d.number)}</a>
+            ${cat ? `<span class="badge ${catCls} mono">${escapeHtml(cat)}</span>` : ''}
+            ${d.is_pinned_rust ? `<span class="badge badge-pinned-rust">置顶 Rust 迁移</span>` : ''}
+            ${d.is_new_in_window ? `<span class="badge badge-maintainer">本窗口新开</span>` : ''}
+            ${d.is_answered ? `<span class="badge badge-answered">已解答</span>` : ''}
+            ${d.has_maintainer_reply ? `<span class="badge badge-maintainer">维护者已回复</span>` : ''}
+          </div>
+          <div class="pr-metrics mono">
+            ${metrics.join('')}
+          </div>
+        </div>
+        <div class="pr-body">
+          ${
+            hasZh
+              ? `<div class="pr-summary-zh">${linkifyRefs(d.summary_zh)}</div>
+                 <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-title-en">${escapeHtml(d.title)} ↗</a>`
+              : `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-title-primary">${escapeHtml(d.title)}</a>`
+          }
+        </div>
+        ${excerptHtml}
+      </article>
+    `;
+  }
+
+  // ---------- Tab 5: Official Blog & Announcements ----------
+  function renderBlogAuthorsHtml(authors) {
+    if (!Array.isArray(authors) || authors.length === 0) return '';
+    const rendered = authors
+      .map((a) => {
+        if (!a) return '';
+        if (typeof a === 'string') return `<span class="blog-author-link">${escapeHtml(a)}</span>`;
+        const name = a.name || '';
+        if (!name) return '';
+        const href = a.url ? safeUrl(a.url, '') : '';
+        return href
+          ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="blog-author-link" title="${escapeHtml(a.title || name)}">${escapeHtml(name)}</a>`
+          : `<span class="blog-author-link" title="${escapeHtml(a.title || name)}">${escapeHtml(name)}</span>`;
+      })
+      .filter(Boolean);
+    return rendered.length > 0 ? `<span>${rendered.join(' · ')}</span>` : '';
+  }
+
+  function formatBlogDateMeta(post, sourceRepo) {
+    const pubDate = formatRawUtcDate(post.published_at);
+    const mergedDate = post.merged_at ? formatRawUtcDate(post.merged_at) : '';
+    const mergedFull = post.merged_at ? formatShanghaiDateTime(post.merged_at, true) : '';
+    const updatedFull = post.updated_at ? formatShanghaiDateTime(post.updated_at, true) : '';
+    const bits = [];
+    if (pubDate) bits.push(`文章日期 ${pubDate}`);
+    let shownMerged = false;
+    if (mergedDate && mergedDate !== pubDate) {
+      bits.push(`合入 ${mergedFull} UTC+8`);
+      shownMerged = true;
+    } else if (!pubDate && mergedFull) {
+      bits.push(`合入 ${mergedFull} UTC+8`);
+      shownMerged = true;
+    }
+    if (post.is_updated_in_window && updatedFull) {
+      const sameAsMerged = shownMerged && post.updated_at === post.merged_at;
+      if (!sameAsMerged) {
+        bits.push(`更新 ${updatedFull} UTC+8`);
+      }
+    }
+    const prUrl = post.pr_url || (post.pr_number ? buildBlogPrUrl(post.pr_number, sourceRepo) : '');
+    const prHtml =
+      post.pr_number && prUrl
+        ? `<a href="${escapeHtml(safeUrl(prUrl))}" target="_blank" rel="noopener noreferrer" class="inline-pr-link">docs#${escapeHtml(post.pr_number)}</a>`
+        : '';
+    return { text: bits.join(' · '), prHtml };
+  }
+
+  function renderBlogTab() {
+    const r = state.report;
+    const blog = r.official_blog || null;
+    const comm = r.community || {};
+    const sourceRepo = (blog && blog.source_repo) || 'BerriAI/litellm-docs';
+    const allPosts = blog && Array.isArray(blog.posts) ? blog.posts : [];
+
+    // 1. Hero Section: New or Updated in Window
+    const heroPosts = allPosts.filter((p) => p.is_new_in_window || p.is_updated_in_window);
+
+    if (heroPosts.length > 0) {
+      dom.blogHeroSlot.innerHTML = `
+        <section class="blog-hero-section" aria-label="本窗口新发布与更新博客">
+          ${heroPosts
+            .map((post) => {
+              const href = safeUrl(post.url);
+              const tags = cleanBlogTags(post.tags);
+              const dateMeta = formatBlogDateMeta(post, sourceRepo);
+              const hasZhTitle = Boolean(post.title_zh && post.title_zh.trim() && post.title_zh.trim() !== (post.title || '').trim());
+              const summaryText = post.summary_zh || post.description || '';
+              const statusBadge = post.is_new_in_window
+                ? `<span class="badge badge-maintainer">本窗口新发布</span>`
+                : `<span class="badge badge-breaking">本窗口更新</span>`;
+
+              return `
+                <article class="blog-hero-card ${post.is_rust_related ? 'is-rust' : ''}">
+                  <div class="blog-meta-row mono">
+                    <div class="blog-meta-left">
+                      ${statusBadge}
+                      ${post.is_rust_related ? `<span class="badge badge-workspace">Rust 专题</span>` : ''}
+                      ${dateMeta.text ? `<span>${escapeHtml(dateMeta.text)}</span>` : ''}
+                      ${dateMeta.prHtml}
+                    </div>
+                    <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="release-ext-btn">阅读官方原文 ↗</a>
+                  </div>
+                  ${
+                    hasZhTitle
+                      ? `<h3 class="blog-hero-title-zh"><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(post.title_zh)}</a></h3>
+                         <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="blog-hero-title-en">${escapeHtml(post.title)}</a>`
+                      : `<h3 class="blog-hero-title-zh"><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(post.title)}</a></h3>`
+                  }
+                  ${summaryText ? `<p class="blog-desc">${linkifyRefs(summaryText)}</p>` : ''}
+                  <div class="blog-foot">
+                    <div class="blog-authors-tags">
+                      ${renderBlogAuthorsHtml(post.authors)}
+                      ${
+                        tags.length > 0
+                          ? `<div class="blog-tags mono">${tags.slice(0, 6).map((t) => `<span class="blog-tag">${escapeHtml(t)}</span>`).join('')}</div>`
+                          : ''
+                      }
+                    </div>
+                    <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="inline-pr-link mono">docs.litellm.ai/blog/${escapeHtml(post.slug || '')} ↗</a>
+                  </div>
+                </article>
+              `;
+            })
+            .join('')}
+        </section>
+      `;
+    } else if (allPosts.length > 0) {
+      dom.blogHeroSlot.innerHTML = `
+        <div class="blog-hero-section">
+          <div class="blog-hero-quiet">
+            <span>本采集窗口内官方工程博客无新增文章，下方展示近 30 天官方发布流（共 ${formatNumber(allPosts.length)} 篇）。</span>
+            <a href="https://docs.litellm.ai/blog" target="_blank" rel="noopener noreferrer" class="inline-pr-link mono">访问 docs.litellm.ai/blog ↗</a>
+          </div>
+        </div>
+      `;
+    } else {
+      dom.blogHeroSlot.innerHTML = '';
+    }
+
+    // 2. Topic Filter Pills
+    const topicDefs = [
+      { id: 'all', label: '全部' },
+      { id: 'window', label: '本窗口新增' },
+      { id: 'rust', label: 'Rust 专题' },
+      { id: 'release', label: 'Release & LTS' },
+      { id: 'models', label: '模型 & 定价' },
+      { id: 'lens_agents', label: 'Lens & Agents' },
+    ];
+
+    dom.blogTopicFilters.innerHTML = topicDefs
+      .map((t) => {
+        const cnt = allPosts.filter((p) => matchesBlogTopic(p, t.id)).length;
+        return `
+          <button type="button" class="filter-chip ${state.blogFilter.topic === t.id ? 'is-active rust-accent' : ''}" data-blog-topic="${t.id}">
+            <span>${t.label}</span>
+            <span class="chip-num mono">${formatNumber(cnt)}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    dom.blogTopicFilters.querySelectorAll('[data-blog-topic]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.blogFilter.topic = btn.getAttribute('data-blog-topic');
+        renderBlogTab();
+      });
+    });
+
+    dom.blogSearchInput.value = state.blogFilter.query;
+
+    // 3. Filter Blog Posts
+    const q = state.blogFilter.query.trim().toLowerCase();
+    const filteredPosts = allPosts.filter((post) => {
+      if (!matchesBlogTopic(post, state.blogFilter.topic)) return false;
+      if (q) {
+        const authorNames = (post.authors || []).map((a) => (typeof a === 'string' ? a : a && a.name)).filter(Boolean);
+        const hay = [
+          post.title,
+          post.title_zh,
+          post.slug,
+          post.description,
+          post.summary_zh,
+          post.pr_number ? `#${post.pr_number}` : '',
+          ...authorNames,
+          ...cleanBlogTags(post.tags),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const hasFilter = state.blogFilter.topic !== 'all' || Boolean(q);
+    dom.blogResultsStatus.innerHTML = `
+      <span>近期官方工程博客流（近 30 天）· 显示 ${formatNumber(filteredPosts.length)} / ${formatNumber(allPosts.length)} 篇</span>
+      ${hasFilter ? `<button type="button" class="text-action-btn" id="reset-blog-filters" style="color:var(--rust)">重置筛选</button>` : ''}
+    `;
+
+    const resetBlogBtn = $('reset-blog-filters');
+    if (resetBlogBtn) {
+      resetBlogBtn.addEventListener('click', () => {
+        state.blogFilter = { topic: 'all', query: '' };
+        renderBlogTab();
+      });
+    }
+
+    if (allPosts.length === 0) {
+      dom.blogPostsList.innerHTML = `
+        <div class="empty-state">
+          <p class="empty-state-title">该日期报告未包含官方博客归档数据</p>
+          <span>早期报告尚未接入官方博客采集，可切换至最新日期或直接访问 <a href="https://docs.litellm.ai/blog" target="_blank" rel="noopener noreferrer" class="inline-pr-link">docs.litellm.ai/blog ↗</a>。</span>
+        </div>
+      `;
+    } else if (filteredPosts.length === 0) {
+      dom.blogPostsList.innerHTML = `
+        <div class="empty-state">
+          <p class="empty-state-title">没有匹配筛选条件的官方博客文章</p>
+          <span>可切换主题标签或清空搜索关键词后重试。</span>
+        </div>
+      `;
+    } else {
+      dom.blogPostsList.innerHTML = `
+        <div class="blog-grid">
+          ${filteredPosts
+            .map((post) => {
+              const href = safeUrl(post.url);
+              const tags = cleanBlogTags(post.tags);
+              const dateMeta = formatBlogDateMeta(post, sourceRepo);
+              const inWin = Boolean(post.is_new_in_window || post.is_updated_in_window);
+              const hasZhTitle = Boolean(post.title_zh && post.title_zh.trim() && post.title_zh.trim() !== (post.title || '').trim());
+              const desc = post.summary_zh || post.description || '';
+
+              return `
+                <article class="blog-card ${inWin ? 'is-in-window' : ''}">
+                  <div class="blog-meta-row mono">
+                    <div class="blog-meta-left">
+                      ${post.is_new_in_window ? `<span class="badge badge-maintainer">新增</span>` : post.is_updated_in_window ? `<span class="badge badge-breaking">更新</span>` : ''}
+                      ${post.is_rust_related ? `<span class="badge badge-workspace">Rust</span>` : ''}
+                      <span>${escapeHtml(dateMeta.text || formatRawUtcDate(post.published_at))}</span>
+                    </div>
+                    ${dateMeta.prHtml}
+                  </div>
+
+                  <div>
+                    ${
+                      hasZhTitle
+                        ? `<div class="blog-card-title-zh"><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(post.title_zh)}</a></div>
+                           <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="blog-card-title-en">${escapeHtml(post.title)}</a>`
+                        : `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="blog-card-title-only">${escapeHtml(post.title)}</a>`
+                    }
+                  </div>
+
+                  ${desc ? `<p class="blog-card-desc">${linkifyRefs(truncateText(desc, 220))}</p>` : ''}
+
+                  <div class="blog-foot">
+                    <div class="blog-authors-tags">
+                      ${renderBlogAuthorsHtml(post.authors)}
+                      ${
+                        tags.length > 0
+                          ? `<div class="blog-tags mono">${tags.slice(0, 4).map((t) => `<span class="blog-tag">${escapeHtml(t)}</span>`).join('')}</div>`
+                          : ''
+                      }
+                    </div>
+                    <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="inline-pr-link mono">阅读 ↗</a>
+                  </div>
+                </article>
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+    }
+
+    // 4. Secondary Grid: Official Announcements + Official Curated Changelog
+    const announcements =
+      blog && Array.isArray(blog.announcement_discussions) && blog.announcement_discussions.length > 0
+        ? blog.announcement_discussions
+        : (comm.discussions || []).filter((d) => String(d.category || '').toLowerCase().includes('announcement'));
+
+    const curatedChangelog =
+      blog && Array.isArray(blog.recent_curated_changelog) ? blog.recent_curated_changelog : [];
+
+    if (announcements.length > 0 || curatedChangelog.length > 0) {
+      dom.blogSecondaryGrid.innerHTML = `
+        <div class="blog-secondary-grid">
+          <section class="community-block">
+            <div class="community-block-head">
+              <h3 class="community-block-title">官方 Announcements 公告栏</h3>
+              <a href="https://github.com/BerriAI/litellm/discussions/categories/announcements" target="_blank" rel="noopener noreferrer" class="inline-pr-link mono">全部公告 ↗</a>
+            </div>
+            ${
+              announcements.length > 0
+                ? `<div>
+                    ${announcements
+                      .map((a) => {
+                        const href = safeUrl(a.url);
+                        return `
+                          <article class="announcement-row">
+                            <div class="issue-meta mono">
+                              <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-num">#${escapeHtml(a.number)}</a>
+                              ${a.author ? `<span>@${escapeHtml(a.author)}</span>` : ''}
+                              ${a.comments !== undefined ? `<span>${formatNumber(a.comments)} 回复</span>` : ''}
+                              ${Number(a.upvotes || 0) > 0 ? `<span>▲ ${formatNumber(a.upvotes)}</span>` : ''}
+                              ${a.updated_at || a.created_at ? `<span>${escapeHtml(formatShanghaiDate(a.updated_at || a.created_at))}</span>` : ''}
+                            </div>
+                            <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="pr-title-primary">${escapeHtml(a.title)}</a>
+                            ${a.summary_zh ? `<div class="pr-title-en">${linkifyRefs(a.summary_zh)}</div>` : ''}
+                          </article>
+                        `;
+                      })
+                      .join('')}
+                  </div>`
+                : `<div class="empty-state">近期无新的官方 Announcements 公告。</div>`
+            }
+          </section>
+
+          <section class="community-block">
+            <div class="community-block-head">
+              <h3 class="community-block-title">官方 Changelog 摘要</h3>
+              <a href="https://docs.litellm.ai/release_notes/" target="_blank" rel="noopener noreferrer" class="inline-pr-link mono">Release Notes ↗</a>
+            </div>
+            ${
+              curatedChangelog.length > 0
+                ? `<div class="notice-list">
+                    ${renderCuratedChangelogCards(curatedChangelog, 5)}
+                  </div>`
+                : `<div class="empty-state">当日报告暂无官方 Changelog 摘要。</div>`
+            }
+          </section>
+        </div>
+      `;
+    } else {
+      dom.blogSecondaryGrid.innerHTML = '';
+    }
+  }
+
+  // ---------- Tab 6: Security & Breaking Changes ----------
+  function renderSecurityTab() {
     const r = state.report;
     const breaking = Array.isArray(r.breaking_changes) ? r.breaking_changes : [];
     const security = Array.isArray(r.security_items) ? r.security_items : [];
     const comm = r.community || {};
     const advisories = Array.isArray(comm.security_advisories) ? comm.security_advisories : [];
-    const hotIssues = Array.isArray(comm.hot_issues) ? comm.hot_issues : [];
-    const discussions = Array.isArray(comm.discussions) ? comm.discussions : [];
+
+    // Collect Release Action Required items for an upgrade checklist
+    const releaseActions = [];
+    for (const rel of r.releases || []) {
+      for (const act of rel.action_required || []) {
+        releaseActions.push({ tag: rel.tag, url: rel.url, text: act });
+      }
+    }
 
     const breakingHtml = `
       <section class="community-block">
@@ -1955,8 +3412,8 @@
                     </div>
                     ${
                       b.summary_zh && b.summary_zh !== b.title
-                        ? `<div class="pr-summary-zh"><a href="${escapeHtml(safeUrl(b.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.summary_zh)}</a></div>
-                           <div class="pr-title-en">${linkifyRefs(b.title)}</div>`
+                        ? `<div class="pr-summary-zh">${linkifyRefs(b.summary_zh)}</div>
+                           <a href="${escapeHtml(safeUrl(b.url))}" target="_blank" rel="noopener noreferrer" class="pr-title-en">${escapeHtml(b.title)} ↗</a>`
                         : `<div class="pr-title-primary">${linkifyRefs(b.title || b.summary_zh)}</div>`
                     }
                   </article>
@@ -2012,8 +3469,8 @@
                     </div>
                     ${
                       s.summary_zh && s.summary_zh !== s.title
-                        ? `<div class="pr-summary-zh"><a href="${escapeHtml(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.summary_zh)}</a></div>
-                           <div class="pr-title-en">${escapeHtml(s.title)}</div>`
+                        ? `<div class="pr-summary-zh">${linkifyRefs(s.summary_zh)}</div>
+                           <a href="${escapeHtml(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="pr-title-en">${escapeHtml(s.title)} ↗</a>`
                         : `<a href="${escapeHtml(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="pr-title-primary">${escapeHtml(s.title)}</a>`
                     }
                   </article>
@@ -2028,85 +3485,38 @@
       </section>
     `;
 
-    const issuesHtml = `
-      <section class="community-block">
-        <div class="community-block-head">
-          <h3 class="community-block-title">高优与热议 Issue</h3>
-          <span class="mono" style="font-size:12px;color:var(--ink-muted)">新建 ${formatNumber(comm.issues_created || 0)} · 更新 ${formatNumber(comm.issues_updated || 0)}</span>
-        </div>
-        ${
-          hotIssues.length > 0
-            ? `<div>
-                ${hotIssues
-                  .map((iss) => {
-                    const p = String(iss.priority || '').toLowerCase();
-                    const pCls = p.includes('p0') ? 'priority-p0' : p.includes('p1') ? 'priority-p1' : 'badge-branch';
-                    const stCls = String(iss.state || '').toLowerCase() === 'open' ? 'state-open' : 'state-closed';
-                    const hasZh = Boolean(iss.summary_zh && iss.summary_zh !== iss.title);
-                    return `
-                    <article class="issue-row">
-                      <div class="issue-meta mono">
-                        <a href="${escapeHtml(safeUrl(iss.url))}" target="_blank" rel="noopener noreferrer" class="pr-num">#${escapeHtml(iss.number)}</a>
-                        ${iss.state ? `<span class="badge ${stCls}">${escapeHtml(iss.state)}</span>` : ''}
-                        ${iss.priority ? `<span class="badge ${pCls}">${escapeHtml(iss.priority)}</span>` : ''}
-                        <span>${formatNumber(iss.comments || 0)} 条评论</span>
-                        ${iss.updated_at ? `<span>${escapeHtml(formatShanghaiDateTime(iss.updated_at, false))}</span>` : ''}
-                      </div>
-                      ${
-                        hasZh
-                          ? `<div class="pr-summary-zh"><a href="${escapeHtml(safeUrl(iss.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(iss.summary_zh)}</a></div>
-                             <div class="pr-title-en">${escapeHtml(iss.title)}</div>`
-                          : `<a href="${escapeHtml(safeUrl(iss.url))}" target="_blank" rel="noopener noreferrer" class="pr-title-primary">${escapeHtml(iss.title)}</a>`
-                      }
-                    </article>
-                  `;
-                  })
-                  .join('')}
-              </div>`
-            : `<div class="empty-state">当日暂无重点跟踪的 P0/P1 或高讨论 Issue。</div>`
-        }
-      </section>
-    `;
+    const actionChecklistHtml =
+      releaseActions.length > 0
+        ? `
+        <section class="community-block">
+          <div class="community-block-head">
+            <h3 class="community-block-title amber">Release Action Required · 升级操作清单</h3>
+            <span class="mono" style="font-size:12px;color:var(--ink-muted)">${formatNumber(releaseActions.length)} 条</span>
+          </div>
+          <div class="action-callout">
+            <ul class="action-callout-list">
+              ${releaseActions
+                .map(
+                  (a) => `
+                <li>
+                  <a href="${escapeHtml(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer" class="inline-pr-link mono">${escapeHtml(a.tag)}</a>
+                  ${linkifyRefs(a.text)}
+                </li>
+              `
+                )
+                .join('')}
+            </ul>
+          </div>
+        </section>
+      `
+        : '';
 
-    const discussionsHtml = `
-      <section class="community-block">
-        <div class="community-block-head">
-          <h3 class="community-block-title">社区讨论与公告 · Discussions</h3>
-          <span class="mono" style="font-size:12px;color:var(--ink-muted)">${formatNumber(discussions.length)} 条</span>
-        </div>
-        ${
-          discussions.length > 0
-            ? `<div>
-                ${discussions
-                  .map(
-                    (d) => `
-                  <article class="issue-row">
-                    <div class="issue-meta mono">
-                      <a href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer" class="pr-num">#${escapeHtml(d.number)}</a>
-                      ${d.category ? `<span class="badge badge-category">${escapeHtml(d.category)}</span>` : ''}
-                      <span>${formatNumber(d.comments || 0)} 回复</span>
-                      ${d.updated_at ? `<span>${escapeHtml(formatShanghaiDateTime(d.updated_at, false))}</span>` : ''}
-                    </div>
-                    <a href="${escapeHtml(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer" class="pr-title-primary">${escapeHtml(d.title)}</a>
-                  </article>
-                `
-                  )
-                  .join('')}
-              </div>`
-            : `<div class="empty-state">近期无活跃社区讨论更新。</div>`
-        }
-      </section>
-    `;
-
-    dom.communityContent.innerHTML = `
+    dom.securityContent.innerHTML = `
       <div class="community-layout">
+        ${actionChecklistHtml}
         <div class="community-grid-2">
           ${breakingHtml}
           ${securityHtml}
-        </div>
-        <div class="community-grid-2">
-          ${issuesHtml}
-          ${discussionsHtml}
         </div>
       </div>
     `;
@@ -2156,7 +3566,27 @@
       renderFeaturesTab();
     });
 
-    // Global keyboard shortcuts (Left/Right date switch, / to focus search)
+    dom.issuesMaintainerOnly.addEventListener('change', (ev) => {
+      state.issuesFilter.maintainerOnly = ev.target.checked;
+      renderIssuesTab();
+    });
+
+    dom.issuesRustOnly.addEventListener('change', (ev) => {
+      state.issuesFilter.rustOnly = ev.target.checked;
+      renderIssuesTab();
+    });
+
+    dom.issuesSearchInput.addEventListener('input', (ev) => {
+      state.issuesFilter.query = ev.target.value;
+      renderIssuesTab();
+    });
+
+    dom.blogSearchInput.addEventListener('input', (ev) => {
+      state.blogFilter.query = ev.target.value;
+      renderBlogTab();
+    });
+
+    // Global keyboard shortcuts (Left/Right date switch, / to focus active tab search)
     document.addEventListener('keydown', (ev) => {
       const tag = (ev.target && ev.target.tagName) || '';
       const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ev.target && ev.target.isContentEditable);
@@ -2179,6 +3609,12 @@
         } else if (state.activeTab === 'features') {
           ev.preventDefault();
           dom.featuresSearchInput.focus();
+        } else if (state.activeTab === 'issues') {
+          ev.preventDefault();
+          dom.issuesSearchInput.focus();
+        } else if (state.activeTab === 'blog') {
+          ev.preventDefault();
+          dom.blogSearchInput.focus();
         }
       }
     });

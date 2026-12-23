@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T07:09:08Z",
+  "generated_at": "2026-12-23T07:40:45Z",
   "repo": "BerriAI/litellm",
   "companion_repos": [
     "BerriAI/lens"
@@ -29,29 +29,38 @@
     {
       "date": "2026-12-23",
       "window_start": "2026-12-22T01:00:00Z",
-      "window_end": "2026-12-23T06:55:00Z",
+      "window_end": "2026-12-23T07:20:00Z",
       "report_path": "data/reports/2026-12-23.json",
       "markdown_path": "reports/2026-12-23.md",
       "ai_enriched": true,
-      "headline_zh": "发布 v1.115.0 稳定版、v1.116.0-rc.1 与 v1.108.34 LTS；Rust 核心落地 SPIFFE JWT-SVID 认证、HashiCorp Vault 共享密钥与 45 项 Rust 生态改动",
+      "headline_zh": "发布 v1.115.0 稳定版、v1.116.0-rc.1 与 v1.108.34 LTS；官方正式确立 3 个月 LTS 机制，Rust 核心落地 SPIFFE JWT-SVID 认证、Vault 共享密钥与 47 项 Rust 生态改动",
       "stats": {
         "releases": 3,
-        "merged_prs": 288,
-        "main_prs": 275,
+        "merged_prs": 293,
+        "main_prs": 280,
         "rc_prs": 8,
         "lts_prs": 5,
-        "rust_workspace_prs": 28,
-        "rust_bridge_prs": 14,
+        "rust_workspace_prs": 29,
+        "rust_bridge_prs": 15,
         "rust_other_prs": 3,
-        "rust_total_prs": 45,
-        "rust_additions": 5061,
-        "rust_deletions": 373,
+        "rust_total_prs": 47,
+        "rust_additions": 5691,
+        "rust_deletions": 537,
         "breaking_changes": 11,
         "security_fixes": 14,
-        "issues_created": 44,
-        "issues_updated": 150,
+        "issues_created": 45,
+        "issues_updated": 156,
+        "issues_closed": 74,
+        "issues_active_commented": 121,
+        "issues_substantive_discussions": 72,
+        "issue_comments_in_window": 175,
+        "discussions_active": 2,
         "lens_merged_prs": 0,
-        "lens_open_prs_new": 2
+        "lens_open_prs_new": 2,
+        "lens_issues_active": 0,
+        "blog_posts_new": 1,
+        "blog_posts_updated": 1,
+        "blog_posts_recent": 20
       }
     },
     {
@@ -77,9 +86,18 @@
         "breaking_changes": 1,
         "security_fixes": 0,
         "issues_created": 18,
-        "issues_updated": 47,
+        "issues_updated": 54,
+        "issues_closed": 17,
+        "issues_active_commented": 27,
+        "issues_substantive_discussions": 24,
+        "issue_comments_in_window": 41,
+        "discussions_active": 5,
         "lens_merged_prs": 0,
-        "lens_open_prs_new": 0
+        "lens_open_prs_new": 0,
+        "lens_issues_active": 1,
+        "blog_posts_new": 1,
+        "blog_posts_updated": 0,
+        "blog_posts_recent": 20
       }
     },
     {
@@ -105,9 +123,18 @@
         "breaking_changes": 0,
         "security_fixes": 0,
         "issues_created": 12,
-        "issues_updated": 29,
+        "issues_updated": 44,
+        "issues_closed": 3,
+        "issues_active_commented": 29,
+        "issues_substantive_discussions": 27,
+        "issue_comments_in_window": 34,
+        "discussions_active": 5,
         "lens_merged_prs": 0,
-        "lens_open_prs_new": 0
+        "lens_open_prs_new": 0,
+        "lens_issues_active": 0,
+        "blog_posts_new": 0,
+        "blog_posts_updated": 0,
+        "blog_posts_recent": 20
       }
     },
     {
@@ -133,9 +160,18 @@
         "breaking_changes": 2,
         "security_fixes": 0,
         "issues_created": 14,
-        "issues_updated": 37,
+        "issues_updated": 51,
+        "issues_closed": 13,
+        "issues_active_commented": 43,
+        "issues_substantive_discussions": 34,
+        "issue_comments_in_window": 51,
+        "discussions_active": 3,
         "lens_merged_prs": 0,
-        "lens_open_prs_new": 0
+        "lens_open_prs_new": 0,
+        "lens_issues_active": 0,
+        "blog_posts_new": 0,
+        "blog_posts_updated": 0,
+        "blog_posts_recent": 20
       }
     },
     {
@@ -161,9 +197,18 @@
         "breaking_changes": 15,
         "security_fixes": 7,
         "issues_created": 30,
-        "issues_updated": 410,
+        "issues_updated": 486,
+        "issues_closed": 114,
+        "issues_active_commented": 469,
+        "issues_substantive_discussions": 442,
+        "issue_comments_in_window": 531,
+        "discussions_active": 4,
         "lens_merged_prs": 0,
-        "lens_open_prs_new": 4
+        "lens_open_prs_new": 4,
+        "lens_issues_active": 0,
+        "blog_posts_new": 1,
+        "blog_posts_updated": 1,
+        "blog_posts_recent": 20
       }
     }
   ]

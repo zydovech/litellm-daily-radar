@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LiteLLM 社区每日雷达 · Daily Radar</title>
-  <meta name="description" content="追踪 BerriAI/litellm 与 BerriAI/lens 每日社区版本发布、Rust Cargo Workspace 演进、PyO3 桥接与全量 PR 变更的技术日报面板。">
+  <meta name="description" content="追踪 BerriAI/litellm 与 BerriAI/lens 每日社区版本发布、Rust Cargo Workspace 演进、PyO3 桥接、全量 PR 变更、Issue 动态讨论与官方博客公告的技术日报面板。">
   <meta property="og:title" content="LiteLLM 社区每日雷达 · Daily Radar">
-  <meta property="og:description" content="Editorial Systems Telemetry — 每日追踪 LiteLLM Release、Rust Workspace 改动、功能演进与社区安全热点。">
+  <meta property="og:description" content="Editorial Systems Telemetry — 每日追踪 LiteLLM Release、Rust Workspace 改动、功能演进、Issue 动态讨论、官方博客与安全变更。">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#FAF9F6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
@@ -48,13 +48,17 @@
           </span>
         </a>
 
-        <nav class="repo-links" aria-label="仓库与原始报告链接">
+        <nav class="repo-links" aria-label="仓库、官方博客与原始报告链接">
           <a href="https://github.com/BerriAI/litellm" target="_blank" rel="noopener noreferrer" class="nav-link mono" id="link-litellm-repo">
             BerriAI/litellm
             <span class="ext-arrow" aria-hidden="true">↗</span>
           </a>
           <a href="https://github.com/BerriAI/lens" target="_blank" rel="noopener noreferrer" class="nav-link mono" id="link-lens-repo">
             BerriAI/lens
+            <span class="ext-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a href="https://docs.litellm.ai/blog" target="_blank" rel="noopener noreferrer" class="nav-link" id="link-official-blog">
+            官方博客
             <span class="ext-arrow" aria-hidden="true">↗</span>
           </a>
           <a href="#" target="_blank" rel="noopener noreferrer" class="nav-link" id="md-report-link" aria-disabled="true">
@@ -145,6 +149,7 @@
       <section class="briefing-panel" id="briefing-section" aria-label="每日核心摘要与 Rust 速览">
         <div class="briefing-col briefing-left" id="briefing-summary"></div>
         <div class="briefing-col briefing-right" id="briefing-rust"></div>
+        <div class="briefing-blog-strip" id="briefing-blog-strip" hidden></div>
       </section>
 
       <!-- 4. Interactive Visual Analytics Row -->
@@ -202,9 +207,18 @@
             <span class="tab-label">每日功能修改</span>
             <span class="tab-count mono" id="count-features">0</span>
           </button>
-          <button type="button" role="tab" class="tab-btn" id="tab-community" data-tab="community" aria-selected="false" aria-controls="panel-community">
-            <span class="tab-label">安全与社区热点</span>
-            <span class="tab-count mono" id="count-community">0</span>
+          <button type="button" role="tab" class="tab-btn" id="tab-issues" data-tab="issues" aria-selected="false" aria-controls="panel-issues">
+            <span class="tab-label">Issue 动态讨论</span>
+            <span class="tab-count mono" id="count-issues">0</span>
+          </button>
+          <button type="button" role="tab" class="tab-btn" id="tab-blog" data-tab="blog" aria-selected="false" aria-controls="panel-blog">
+            <span class="tab-label">官方博客与公告</span>
+            <span class="tab-count mono" id="count-blog">0</span>
+            <span class="tab-new-tag mono" id="badge-blog-new" hidden></span>
+          </button>
+          <button type="button" role="tab" class="tab-btn" id="tab-security" data-tab="security" aria-selected="false" aria-controls="panel-security">
+            <span class="tab-label">安全与破坏性变更</span>
+            <span class="tab-count mono" id="count-security">0</span>
           </button>
         </div>
 
@@ -231,6 +245,7 @@
             </div>
             <div class="results-status mono" id="rust-results-status" aria-live="polite"></div>
             <div class="ledger-list" id="rust-pr-list"></div>
+            <div class="rust-issues-roadmap" id="rust-issues-roadmap" hidden></div>
             <div class="lens-section" id="lens-section"></div>
           </div>
 
@@ -266,9 +281,61 @@
             <div class="pagination-bar" id="features-pagination"></div>
           </div>
 
-          <!-- Tab 4: Security, Breaking & Community -->
-          <div role="tabpanel" id="panel-community" class="tab-panel" aria-labelledby="tab-community" hidden>
-            <div id="community-content"></div>
+          <!-- Tab 4: Issue Dynamics & GitHub Discussions -->
+          <div role="tabpanel" id="panel-issues" class="tab-panel" aria-labelledby="tab-issues" hidden>
+            <div class="issue-pulse-strip" id="issues-pulse-strip" aria-label="Issue 生命周期与讨论脉搏"></div>
+            <div class="issue-viz-row" id="issues-viz-row" hidden></div>
+            <div class="community-pulse-box" id="issues-pulse-narrative" hidden></div>
+            <div class="toolbar toolbar-stacked" id="issues-toolbar">
+              <div class="toolbar-subrow">
+                <div class="filter-group" id="issues-subtab-filters" role="group" aria-label="Issue 动态分类视图"></div>
+                <div class="toolbar-controls">
+                  <div class="active-crate-slot" id="issues-active-domain-slot"></div>
+                  <label class="toggle-chip toggle-chip-teal" for="issues-maintainer-only">
+                    <input type="checkbox" id="issues-maintainer-only">
+                    <span>仅看维护者回复</span>
+                  </label>
+                  <label class="toggle-chip" for="issues-rust-only">
+                    <input type="checkbox" id="issues-rust-only">
+                    <span>仅看 Rust / 性能</span>
+                  </label>
+                  <div class="search-box">
+                    <svg class="search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.5"/>
+                      <path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    <input type="search" id="issues-search-input" class="search-input" placeholder="搜索 #编号、标题、领域、参与者或评论…" autocomplete="off">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="results-status mono" id="issues-results-status" aria-live="polite"></div>
+            <div class="ledger-list" id="issues-list"></div>
+          </div>
+
+          <!-- Tab 5: Official Blog & Announcements -->
+          <div role="tabpanel" id="panel-blog" class="tab-panel" aria-labelledby="tab-blog" hidden>
+            <div id="blog-hero-slot"></div>
+            <div class="toolbar" id="blog-toolbar">
+              <div class="filter-group" id="blog-topic-filters" role="group" aria-label="官方博客主题筛选"></div>
+              <div class="toolbar-controls">
+                <div class="search-box">
+                  <svg class="search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                  <input type="search" id="blog-search-input" class="search-input" placeholder="搜索博客标题、作者、标签或摘要…" autocomplete="off">
+                </div>
+              </div>
+            </div>
+            <div class="results-status mono" id="blog-results-status" aria-live="polite"></div>
+            <div id="blog-posts-list"></div>
+            <div id="blog-secondary-grid"></div>
+          </div>
+
+          <!-- Tab 6: Security & Breaking Changes -->
+          <div role="tabpanel" id="panel-security" class="tab-panel" aria-labelledby="tab-security" hidden>
+            <div id="security-content"></div>
           </div>
         </div>
       </section>
@@ -279,6 +346,8 @@
     <div class="footer-inner mono">
       <div class="footer-left" id="footer-meta">LiteLLM 社区每日雷达 · 静态零构建遥测面板</div>
       <div class="footer-right">
+        <a href="https://docs.litellm.ai/blog" target="_blank" rel="noopener noreferrer" class="footer-link">官方博客</a>
+        <span class="sep" aria-hidden="true">·</span>
         <a href="#" id="footer-json-link" target="_blank" rel="noopener noreferrer" class="footer-link">原始 JSON</a>
         <span class="sep" aria-hidden="true">·</span>
         <a href="#" id="footer-md-link" target="_blank" rel="noopener noreferrer" class="footer-link">Markdown 报告</a>
