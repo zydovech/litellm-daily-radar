@@ -1,0 +1,1160 @@
+{
+  "date": "2026-12-21",
+  "timezone": "Asia/Shanghai",
+  "window_start": "2026-12-20T01:00:00Z",
+  "window_end": "2026-12-21T01:00:00Z",
+  "generated_at": "2026-12-23T07:07:01Z",
+  "ai_enriched": false,
+  "headline_zh": "低频迭代日：合入 31 个 PR（Rust 5 个），聚焦供应商与核心网关",
+  "executive_summary_zh": [
+    "版本发布：本周期无新 Release；当前最新活跃通道为 Stable v1.114.2 / LTS v1.108.33 / RC/Dev v1.116.0-dev.1。",
+    "合入节奏：共合入 31 个 PR（main 30 / lts 1），按提交类型分布为 fix 28、feat 3。",
+    "Rust 演进：共 5 个 Rust 相关 PR（Cargo Workspace 2 / Bridge & Router 3 / 测试与打包 0），Rust 侧代码变动 +189 / -87 行，最活跃 Crate 为 llms、inference-messages。",
+    "功能热点：PR 数量排名前三的领域为 供应商、模型与 Cost Map（11）、核心网关、路由与 API（9）、Guardrails、可观测性与日志（6）。",
+    "社区活跃度：新建 Issue 12 个、更新 29 个（含 2 个活跃 P0/P1 高优问题）；伴随 Rust 仓库 BerriAI/lens 合入 0 个 PR、新开 0 个 PR。"
+  ],
+  "rust_spotlight_zh": "本周期共捕获 5 个 Rust 相关合入 PR（按文件路径 3 层精准识别）：Cargo Workspace 核心层 2 个、Python 桥接与 Router 层 3 个、测试与 Maturin 打包层 0 个，累计 Rust 侧代码变更 +189 / -87 行。高频改动的 Crate 包括：llms（2 PR, +53/-69）、inference-messages（2 PR, +33/-13）。核心 Workspace 代表变动：#59901 fix(anthropic): keep Claude Code's billing header block on Vertex AI, Azure and Bedrock；#59824 fix(anthropic): return thinking binding-mismatch 400s instead of stripping and retrying。伴随 Rust 仓库 BerriAI/lens 合入 0 个 PR、新开 0 个 PR（当前最新 Release：v0.15.0）。",
+  "stats": {
+    "releases": 0,
+    "merged_prs": 31,
+    "main_prs": 30,
+    "rc_prs": 0,
+    "lts_prs": 1,
+    "rust_workspace_prs": 2,
+    "rust_bridge_prs": 3,
+    "rust_other_prs": 0,
+    "rust_total_prs": 5,
+    "rust_additions": 189,
+    "rust_deletions": 87,
+    "breaking_changes": 0,
+    "security_fixes": 0,
+    "issues_created": 12,
+    "issues_updated": 29,
+    "lens_merged_prs": 0,
+    "lens_open_prs_new": 0
+  },
+  "releases": [],
+  "latest_channel_releases": {
+    "stable": {
+      "tag": "v1.114.2",
+      "name": "v1.114.2",
+      "published_at": "2026-12-19T02:37:14Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.114.2"
+    },
+    "lts": {
+      "tag": "v1.108.33",
+      "name": "1.108.33 (LTS)",
+      "published_at": "2026-12-18T02:45:43Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.108.33"
+    },
+    "prerelease": {
+      "tag": "v1.116.0-dev.1",
+      "name": "v1.116.0-dev.1",
+      "published_at": "2026-12-18T09:13:18Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.116.0-dev.1"
+    }
+  },
+  "rust_crates": [
+    {
+      "crate": "llms",
+      "pr_count": 2,
+      "additions": 53,
+      "deletions": 69,
+      "pr_numbers": [
+        59901,
+        59824
+      ]
+    },
+    {
+      "crate": "inference-messages",
+      "pr_count": 2,
+      "additions": 33,
+      "deletions": 13,
+      "pr_numbers": [
+        59901,
+        59824
+      ]
+    }
+  ],
+  "rust_changes": [
+    {
+      "number": 59901,
+      "title": "fix(anthropic): keep Claude Code's billing header block on Vertex AI, Azure and Bedrock",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59901",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:13:52Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "anthropic",
+      "is_breaking": false,
+      "tier": "workspace",
+      "crates": [
+        "inference-messages",
+        "llms"
+      ],
+      "rust_additions": 69,
+      "rust_deletions": 41,
+      "total_additions": 142,
+      "total_deletions": 78,
+      "rust_files": [
+        {
+          "path": "litellm/rust/crates/inference-messages/tests/messages/conformance/azure_ai/host_edits.json",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "path": "litellm/rust/crates/inference-messages/tests/messages/conformance/bedrock_invoke/host_edits.json",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "path": "litellm/rust/crates/inference-messages/tests/messages/conformance/bedrock_mantle/host_edits.json",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "path": "litellm/rust/crates/inference-messages/tests/messages/conformance/bedrock_mantle_route/host_edits.json",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "path": "litellm/rust/crates/inference-messages/tests/messages/conformance/vertex_ai/host_edits.json",
+          "additions": 12,
+          "deletions": 8
+        },
+        {
+          "path": "litellm/rust/crates/llms/src/anthropic/common_utils.rs",
+          "additions": 10,
+          "deletions": 5
+        },
+        {
+          "path": "litellm/rust/crates/llms/src/azure_ai/messages/transformation.rs",
+          "additions": 6,
+          "deletions": 3
+        },
+        {
+          "path": "litellm/rust/crates/llms/src/base_llm/messages/normalization.rs",
+          "additions": 17,
+          "deletions": 19
+        },
+        {
+          "path": "litellm/rust/crates/llms/src/vertex_ai/messages/transformation.rs",
+          "additions": 3,
+          "deletions": 1
+        },
+        {
+          "path": "tests/rust-python-harness/strategies/e2e_parity/sdk/messages/test_native_parity.py",
+          "additions": 1,
+          "deletions": 1
+        }
+      ]
+    },
+    {
+      "number": 59824,
+      "title": "fix(anthropic): return thinking binding-mismatch 400s instead of stripping and retrying",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59824",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T21:11:24Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "anthropic",
+      "is_breaking": false,
+      "tier": "workspace",
+      "crates": [
+        "inference-messages",
+        "llms"
+      ],
+      "rust_additions": 20,
+      "rust_deletions": 44,
+      "total_additions": 53,
+      "total_deletions": 86,
+      "rust_files": [
+        {
+          "path": "litellm/rust/crates/inference-messages/tests/messages/retry.rs",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "path": "litellm/rust/crates/llms/src/anthropic/common_utils.rs",
+          "additions": 3,
+          "deletions": 21
+        },
+        {
+          "path": "litellm/rust/crates/llms/src/anthropic/messages/transformation.rs",
+          "additions": 9,
+          "deletions": 15
+        },
+        {
+          "path": "litellm/rust/crates/llms/tests/fixtures/anthropic_messages_http_error_retry.json",
+          "additions": 5,
+          "deletions": 5
+        },
+        {
+          "path": "tests/rust-python-harness/strategies/e2e_parity/sdk/messages/test_native_parity.py",
+          "additions": 2,
+          "deletions": 2
+        }
+      ]
+    },
+    {
+      "number": 59661,
+      "title": "fix(router): let a set cache read rate stand in for its threshold and batch variants",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59661",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T23:32:11Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "router",
+      "is_breaking": false,
+      "tier": "bridge",
+      "crates": [],
+      "rust_additions": 6,
+      "rust_deletions": 0,
+      "total_additions": 126,
+      "total_deletions": 0,
+      "rust_files": [
+        {
+          "path": "litellm/router_rust/surface/registry.py",
+          "additions": 6,
+          "deletions": 0
+        }
+      ]
+    },
+    {
+      "number": 59384,
+      "title": "fix(cost): bill request prices even when they equal the deployment's rates",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59384",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:41:45Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "cost",
+      "is_breaking": false,
+      "tier": "bridge",
+      "crates": [],
+      "rust_additions": 3,
+      "rust_deletions": 1,
+      "total_additions": 376,
+      "total_deletions": 21,
+      "rust_files": [
+        {
+          "path": "litellm/router_rust/invoke/shaping.py",
+          "additions": 3,
+          "deletions": 1
+        }
+      ]
+    },
+    {
+      "number": 60059,
+      "title": "fix(router): keep /model_group/info and chat serving when a deployment's model_info mode is not a string",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/60059",
+      "author": "kerry-berri",
+      "merged_at": "2026-12-20T16:52:50Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "router",
+      "is_breaking": false,
+      "tier": "bridge",
+      "crates": [],
+      "rust_additions": 91,
+      "rust_deletions": 1,
+      "total_additions": 91,
+      "total_deletions": 1,
+      "rust_files": [
+        {
+          "path": "litellm/router_rust/surface/model_info.py",
+          "additions": 21,
+          "deletions": 1
+        },
+        {
+          "path": "tests/unit/router_rust/test_surface_registry.py",
+          "additions": 70,
+          "deletions": 0
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "providers_models",
+      "name_zh": "供应商、模型与 Cost Map",
+      "count": 11,
+      "rust_count": 2,
+      "type_breakdown": {
+        "fix": 11
+      },
+      "highlights_zh": [
+        "[Rust] #59901 fix(anthropic): keep Claude Code's billing header block on Vertex AI, Azure and Bedrock",
+        "[Rust] #59824 fix(anthropic): return thinking binding-mismatch 400s instead of stripping and retrying",
+        "#59389 fix(azure_storage): fetch service principal tokens off the event loop",
+        "#59385 fix(google_genai): restore LiteLLM headers on bridged Gemini streams"
+      ]
+    },
+    {
+      "id": "core_gateway",
+      "name_zh": "核心网关、路由与 API",
+      "count": 9,
+      "rust_count": 3,
+      "type_breakdown": {
+        "fix": 8,
+        "feat": 1
+      },
+      "highlights_zh": [
+        "#57962 feat(decisions): add Articul8 Bivia provider (dec-1)",
+        "#59384 fix(cost): bill request prices even when they equal the deployment's rates",
+        "#59788 fix(messages): honor supports_adaptive_thinking on native /v1/messages passthrough deployments",
+        "#59661 fix(router): let a set cache read rate stand in for its threshold and batch variants"
+      ]
+    },
+    {
+      "id": "guardrails_obs",
+      "name_zh": "Guardrails、可观测性与日志",
+      "count": 6,
+      "rust_count": 0,
+      "type_breakdown": {
+        "fix": 6
+      },
+      "highlights_zh": [
+        "#60110 fix(guardrails): keep Claude Code's billing header and each system block in place on /v1/messages (lts/1.108.x)",
+        "#55336 fix(guardrails): keep Claude Code's billing header and each system block in place on /v1/messages",
+        "#59882 fix(guardrails): keep folded stream scans billable when the request fails",
+        "#60113 fix(proxy): keep key and team spend_logs_metadata on router pass-through Spend Logs"
+      ]
+    },
+    {
+      "id": "mcp_agents",
+      "name_zh": "MCP、Agents 与发现",
+      "count": 3,
+      "rust_count": 0,
+      "type_breakdown": {
+        "feat": 2,
+        "fix": 1
+      },
+      "highlights_zh": [
+        "#59860 feat(proxy): search memory by content and add native MCP tools",
+        "#60050 feat(proxy): share beta agent memory through existing agent grants",
+        "#59893 fix(mcp): sign tools/list when a policy scoped to one MCP tool enables the JWT signer"
+      ]
+    },
+    {
+      "id": "admin_auth_ui",
+      "name_zh": "Proxy 管理、RBAC、Auth 与 UI",
+      "count": 2,
+      "rust_count": 0,
+      "type_breakdown": {
+        "fix": 2
+      },
+      "highlights_zh": [
+        "#60062 fix(ui): show input per-second cost in the Models table and model Pricing card",
+        "#59894 fix(ui): show the user's own budget on the Usage spend card again"
+      ]
+    },
+    {
+      "id": "rust_perf",
+      "name_zh": "Rust 专项与性能优化",
+      "count": 0,
+      "rust_count": 0,
+      "type_breakdown": {},
+      "highlights_zh": []
+    },
+    {
+      "id": "security_breaking",
+      "name_zh": "安全修复与破坏性变更",
+      "count": 0,
+      "rust_count": 0,
+      "type_breakdown": {},
+      "highlights_zh": []
+    },
+    {
+      "id": "tests_ci_chore",
+      "name_zh": "测试、打包、CI 与杂项",
+      "count": 0,
+      "rust_count": 0,
+      "type_breakdown": {},
+      "highlights_zh": []
+    }
+  ],
+  "prs": [
+    {
+      "number": 59893,
+      "title": "fix(mcp): sign tools/list when a policy scoped to one MCP tool enables the JWT signer",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59893",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-21T00:23:05Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "mcp",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "mcp_agents",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 314,
+      "deletions": 60,
+      "changed_files": 4
+    },
+    {
+      "number": 59892,
+      "title": "fix(databricks): stop replaying assistant reasoning to Grok endpoints",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59892",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T23:34:48Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "databricks",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 10,
+      "deletions": 2,
+      "changed_files": 2
+    },
+    {
+      "number": 59894,
+      "title": "fix(ui): show the user's own budget on the Usage spend card again",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59894",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T23:34:04Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "ui",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "admin_auth_ui",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 72,
+      "deletions": 6,
+      "changed_files": 4
+    },
+    {
+      "number": 59661,
+      "title": "fix(router): let a set cache read rate stand in for its threshold and batch variants",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59661",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T23:32:11Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "router",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": "bridge",
+      "crates": [],
+      "additions": 126,
+      "deletions": 0,
+      "changed_files": 2
+    },
+    {
+      "number": 59662,
+      "title": "fix(databricks): keep the text message item next to the image items",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59662",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T23:05:28Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "databricks",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 66,
+      "deletions": 5,
+      "changed_files": 3
+    },
+    {
+      "number": 59882,
+      "title": "fix(guardrails): keep folded stream scans billable when the request fails",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59882",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T23:00:36Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "guardrails",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 186,
+      "deletions": 6,
+      "changed_files": 3
+    },
+    {
+      "number": 59389,
+      "title": "fix(azure_storage): fetch service principal tokens off the event loop",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59389",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:59:46Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "azure_storage",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 193,
+      "deletions": 32,
+      "changed_files": 2
+    },
+    {
+      "number": 59659,
+      "title": "fix(cost): bill Anthropic batch advisors at their own rates with base_model",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59659",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:52:58Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "cost",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 37,
+      "deletions": 1,
+      "changed_files": 4
+    },
+    {
+      "number": 60022,
+      "title": "fix(anthropic): keep Claude Code's billing header block for Bedrock application inference profiles and Claude Platform on AWS chat",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/60022",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:50:46Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "anthropic",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 47,
+      "deletions": 29,
+      "changed_files": 4
+    },
+    {
+      "number": 59830,
+      "title": "fix(cost): bill speech at the catalog price when a deployment whose id is the model name sets only a per-second price",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59830",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:42:21Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "cost",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 52,
+      "deletions": 1,
+      "changed_files": 2
+    },
+    {
+      "number": 59384,
+      "title": "fix(cost): bill request prices even when they equal the deployment's rates",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59384",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:41:45Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "cost",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": "bridge",
+      "crates": [],
+      "additions": 376,
+      "deletions": 21,
+      "changed_files": 18
+    },
+    {
+      "number": 59881,
+      "title": "fix(proxy): serve a user_config request whose deployment has a negative or non-finite weight, rpm, or tpm",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59881",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:41:25Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 75,
+      "deletions": 1,
+      "changed_files": 2
+    },
+    {
+      "number": 59382,
+      "title": "fix(cost): show the served-model charge on faked Azure Responses streams",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59382",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:40:09Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "cost",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 46,
+      "deletions": 1,
+      "changed_files": 2
+    },
+    {
+      "number": 59896,
+      "title": "fix(shadow_eval): keep the client service tier out of the /v1/messages shadow replay",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59896",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:37:49Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "shadow_eval",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 15,
+      "deletions": 1,
+      "changed_files": 2
+    },
+    {
+      "number": 59655,
+      "title": "fix(http_handler): leave the session out of the cache key when aiohttp is off",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59655",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:26:34Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "http_handler",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 22,
+      "deletions": 1,
+      "changed_files": 2
+    },
+    {
+      "number": 59385,
+      "title": "fix(google_genai): restore LiteLLM headers on bridged Gemini streams",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59385",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:25:52Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "google_genai",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 80,
+      "deletions": 34,
+      "changed_files": 3
+    },
+    {
+      "number": 59901,
+      "title": "fix(anthropic): keep Claude Code's billing header block on Vertex AI, Azure and Bedrock",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59901",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T22:13:52Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "anthropic",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": "workspace",
+      "crates": [
+        "inference-messages",
+        "llms"
+      ],
+      "additions": 142,
+      "deletions": 78,
+      "changed_files": 21
+    },
+    {
+      "number": 60110,
+      "title": "fix(guardrails): keep Claude Code's billing header and each system block in place on /v1/messages (lts/1.108.x)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/60110",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-20T21:59:03Z",
+      "base_ref": "lts/1.108.x",
+      "cc_type": "fix",
+      "cc_scope": "guardrails",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 431,
+      "deletions": 28,
+      "changed_files": 4
+    },
+    {
+      "number": 60113,
+      "title": "fix(proxy): keep key and team spend_logs_metadata on router pass-through Spend Logs",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/60113",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-20T21:51:46Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 47,
+      "deletions": 2,
+      "changed_files": 2
+    },
+    {
+      "number": 60111,
+      "title": "fix(anthropic): report a missing saved credential on /v1/messages to failure callbacks and Spend Logs",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/60111",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-20T21:49:14Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "anthropic",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 41,
+      "deletions": 1,
+      "changed_files": 2
+    },
+    {
+      "number": 60112,
+      "title": "fix(guardrails): scan a Claude Code billing header whose counter is longer than 6 digits",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/60112",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T21:32:52Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "guardrails",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 22,
+      "deletions": 1,
+      "changed_files": 2
+    },
+    {
+      "number": 59824,
+      "title": "fix(anthropic): return thinking binding-mismatch 400s instead of stripping and retrying",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59824",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T21:11:24Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "anthropic",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": "workspace",
+      "crates": [
+        "inference-messages",
+        "llms"
+      ],
+      "additions": 53,
+      "deletions": 86,
+      "changed_files": 10
+    },
+    {
+      "number": 55336,
+      "title": "fix(guardrails): keep Claude Code's billing header and each system block in place on /v1/messages",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/55336",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-20T20:42:09Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "guardrails",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 411,
+      "deletions": 28,
+      "changed_files": 4
+    },
+    {
+      "number": 60062,
+      "title": "fix(ui): show input per-second cost in the Models table and model Pricing card",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/60062",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-20T18:53:52Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "ui",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "admin_auth_ui",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 220,
+      "deletions": 29,
+      "changed_files": 13
+    },
+    {
+      "number": 60064,
+      "title": "fix(realtime): answer 400 when a transcription session names no usable model",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/60064",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-20T18:38:23Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "realtime",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 100,
+      "deletions": 11,
+      "changed_files": 2
+    },
+    {
+      "number": 60059,
+      "title": "fix(router): keep /model_group/info and chat serving when a deployment's model_info mode is not a string",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/60059",
+      "author": "kerry-berri",
+      "merged_at": "2026-12-20T16:52:50Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "router",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": "bridge",
+      "crates": [],
+      "additions": 91,
+      "deletions": 1,
+      "changed_files": 2
+    },
+    {
+      "number": 60050,
+      "title": "feat(proxy): share beta agent memory through existing agent grants",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/60050",
+      "author": "moe-berri",
+      "merged_at": "2026-12-20T11:53:03Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "mcp_agents",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 228,
+      "deletions": 63,
+      "changed_files": 11
+    },
+    {
+      "number": 60049,
+      "title": "fix(artifacts): show why comment actions fail in the reader",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/60049",
+      "author": "moe-berri",
+      "merged_at": "2026-12-20T10:55:07Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "artifacts",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 9,
+      "deletions": 3,
+      "changed_files": 2
+    },
+    {
+      "number": 59860,
+      "title": "feat(proxy): search memory by content and add native MCP tools",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59860",
+      "author": "moe-berri",
+      "merged_at": "2026-12-20T09:30:52Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "mcp_agents",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 1687,
+      "deletions": 121,
+      "changed_files": 41
+    },
+    {
+      "number": 57962,
+      "title": "feat(decisions): add Articul8 Bivia provider (dec-1)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/57962",
+      "author": "srmeda",
+      "merged_at": "2026-12-20T05:47:19Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "decisions",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 1035,
+      "deletions": 37,
+      "changed_files": 26
+    },
+    {
+      "number": 59788,
+      "title": "fix(messages): honor supports_adaptive_thinking on native /v1/messages passthrough deployments",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59788",
+      "author": "jesus-berri",
+      "merged_at": "2026-12-20T02:54:38Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "messages",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 329,
+      "deletions": 11,
+      "changed_files": 4
+    }
+  ],
+  "breaking_changes": [],
+  "security_items": [],
+  "community": {
+    "issues_created": 12,
+    "issues_updated": 29,
+    "hot_issues": [
+      {
+        "number": 48545,
+        "title": "[Bug]: Bedrock rerank deployment with `model_id` + `base_model` is never created since v1.106.2: `_PricingModelInfo` rejects `mode='rerank'`",
+        "url": "https://github.com/BerriAI/litellm/issues/48545",
+        "state": "open",
+        "priority": "p1",
+        "comments": 2,
+        "updated_at": "2026-12-20T18:00:54Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 59176,
+        "title": "[Bug]: every /mcp request re-serializes each server config 4 times and deep-copies all servers in CatalogSnapshots, so MCP cost grows with the server count",
+        "url": "https://github.com/BerriAI/litellm/issues/59176",
+        "state": "open",
+        "priority": "p1",
+        "comments": 1,
+        "updated_at": "2026-12-20T12:09:26Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 49366,
+        "title": "[Bug]: Bedrock Converse sends temperature to Grok 4.6/4.7 and Kimi K3, which reject it",
+        "url": "https://github.com/BerriAI/litellm/issues/49366",
+        "state": "open",
+        "priority": "p2",
+        "comments": 4,
+        "updated_at": "2026-12-21T00:42:47Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 55684,
+        "title": "[Bug]: _close_dangling_otel_server_span writes to an already-ended span after post_call_failure_hook (v1 OTel)",
+        "url": "https://github.com/BerriAI/litellm/issues/55684",
+        "state": "open",
+        "priority": "p2",
+        "comments": 4,
+        "updated_at": "2026-12-20T02:10:21Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 50535,
+        "title": "[Bug]: SAP provider cannot send images in tool-result messages",
+        "url": "https://github.com/BerriAI/litellm/issues/50535",
+        "state": "open",
+        "priority": "p2",
+        "comments": 3,
+        "updated_at": "2026-12-20T14:58:30Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 59666,
+        "title": "[Bug]: Combined TPM reservation counts a Responses `input_audio` part's `audio_url` data URL as text (missed by #48865)",
+        "url": "https://github.com/BerriAI/litellm/issues/59666",
+        "state": "open",
+        "priority": "p2",
+        "comments": 3,
+        "updated_at": "2026-12-20T14:31:50Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 44504,
+        "title": "[Bug]: Per-request message redaction does not reach the raw_gen_ai_request OTel span",
+        "url": "https://github.com/BerriAI/litellm/issues/44504",
+        "state": "open",
+        "priority": "p2",
+        "comments": 3,
+        "updated_at": "2026-12-20T07:33:37Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 60100,
+        "title": "fix(router): Anthropic stream ignores context_window_fallback when num_retries=0",
+        "url": "https://github.com/BerriAI/litellm/issues/60100",
+        "state": "open",
+        "priority": "p2",
+        "comments": 2,
+        "updated_at": "2026-12-21T23:57:04Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 60105,
+        "title": "fix(router): stream fallback recovery forgets attempted targets and ping-pongs until max_fallbacks",
+        "url": "https://github.com/BerriAI/litellm/issues/60105",
+        "state": "open",
+        "priority": "p2",
+        "comments": 2,
+        "updated_at": "2026-12-21T23:57:02Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 60098,
+        "title": "fix(router): model rate-limit check hardcodes num_retries=0 and blocks failover to healthy sibling",
+        "url": "https://github.com/BerriAI/litellm/issues/60098",
+        "state": "open",
+        "priority": "p2",
+        "comments": 2,
+        "updated_at": "2026-12-21T23:39:45Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 60103,
+        "title": "fix(router): per-request provider-prefixed fallback keys never match bare model groups",
+        "url": "https://github.com/BerriAI/litellm/issues/60103",
+        "state": "open",
+        "priority": "p2",
+        "comments": 2,
+        "updated_at": "2026-12-21T23:39:44Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 48637,
+        "title": "Databricks tool-only response crashes in resolve_reasoning_and_content with KeyError: content",
+        "url": "https://github.com/BerriAI/litellm/issues/48637",
+        "state": "closed",
+        "priority": "p2",
+        "comments": 6,
+        "updated_at": "2026-12-20T18:02:51Z",
+        "summary_zh": ""
+      }
+    ],
+    "discussions": [
+      {
+        "number": 57494,
+        "title": "unknown device or customer",
+        "category": "General",
+        "url": "https://github.com/BerriAI/litellm/discussions/57494",
+        "comments": 1,
+        "updated_at": "2026-12-20T15:29:30Z"
+      },
+      {
+        "number": 59407,
+        "title": "Guardrail that masks PII before the model and puts it back in the response",
+        "category": "Show and tell",
+        "url": "https://github.com/BerriAI/litellm/discussions/59407",
+        "comments": 2,
+        "updated_at": "2026-12-20T14:46:50Z"
+      },
+      {
+        "number": 60053,
+        "title": "LiteLLM recipe: separate an answer format failure from a bad lookup with two frozen inputs",
+        "category": "Show and tell",
+        "url": "https://github.com/BerriAI/litellm/discussions/60053",
+        "comments": 1,
+        "updated_at": "2026-12-20T14:12:06Z"
+      },
+      {
+        "number": 60052,
+        "title": "Feedback on beta memory features",
+        "category": "Ideas",
+        "url": "https://github.com/BerriAI/litellm/discussions/60052",
+        "comments": 1,
+        "updated_at": "2026-12-20T13:55:54Z"
+      },
+      {
+        "number": 48869,
+        "title": "LiteLLM Rust Migration",
+        "category": "Announcements",
+        "url": "https://github.com/BerriAI/litellm/discussions/48869",
+        "comments": 12,
+        "updated_at": "2026-12-17T00:29:06Z"
+      }
+    ],
+    "security_advisories": []
+  },
+  "lens": {
+    "repo": "BerriAI/lens",
+    "merged_prs": [],
+    "new_open_prs": [],
+    "latest_release": {
+      "tag": "v0.15.0",
+      "published_at": "2026-12-10T02:59:38Z",
+      "url": "https://github.com/BerriAI/lens/releases/tag/v0.15.0"
+    }
+  }
+}

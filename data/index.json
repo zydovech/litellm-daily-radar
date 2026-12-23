@@ -1,0 +1,170 @@
+{
+  "generated_at": "2026-12-23T07:09:08Z",
+  "repo": "BerriAI/litellm",
+  "companion_repos": [
+    "BerriAI/lens"
+  ],
+  "latest_date": "2026-12-23",
+  "latest_releases": {
+    "stable": {
+      "tag": "v1.115.0",
+      "name": "v1.115.0",
+      "published_at": "2026-12-22T21:49:52Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.115.0"
+    },
+    "lts": {
+      "tag": "v1.108.34",
+      "name": "1.108.34 (LTS)",
+      "published_at": "2026-12-23T04:56:14Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.108.34"
+    },
+    "prerelease": {
+      "tag": "v1.116.0-rc.1",
+      "name": "v1.116.0-rc.1",
+      "published_at": "2026-12-23T05:52:59Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.116.0-rc.1"
+    }
+  },
+  "days": [
+    {
+      "date": "2026-12-23",
+      "window_start": "2026-12-22T01:00:00Z",
+      "window_end": "2026-12-23T06:55:00Z",
+      "report_path": "data/reports/2026-12-23.json",
+      "markdown_path": "reports/2026-12-23.md",
+      "ai_enriched": true,
+      "headline_zh": "发布 v1.115.0 稳定版、v1.116.0-rc.1 与 v1.108.34 LTS；Rust 核心落地 SPIFFE JWT-SVID 认证、HashiCorp Vault 共享密钥与 45 项 Rust 生态改动",
+      "stats": {
+        "releases": 3,
+        "merged_prs": 288,
+        "main_prs": 275,
+        "rc_prs": 8,
+        "lts_prs": 5,
+        "rust_workspace_prs": 28,
+        "rust_bridge_prs": 14,
+        "rust_other_prs": 3,
+        "rust_total_prs": 45,
+        "rust_additions": 5061,
+        "rust_deletions": 373,
+        "breaking_changes": 11,
+        "security_fixes": 14,
+        "issues_created": 44,
+        "issues_updated": 150,
+        "lens_merged_prs": 0,
+        "lens_open_prs_new": 2
+      }
+    },
+    {
+      "date": "2026-12-22",
+      "window_start": "2026-12-21T01:00:00Z",
+      "window_end": "2026-12-22T01:00:00Z",
+      "report_path": "data/reports/2026-12-22.json",
+      "markdown_path": "reports/2026-12-22.md",
+      "ai_enriched": false,
+      "headline_zh": "社区合入 79 个 PR（Rust 14 个），重点推进供应商与核心网关",
+      "stats": {
+        "releases": 0,
+        "merged_prs": 79,
+        "main_prs": 77,
+        "rc_prs": 1,
+        "lts_prs": 1,
+        "rust_workspace_prs": 9,
+        "rust_bridge_prs": 5,
+        "rust_other_prs": 0,
+        "rust_total_prs": 14,
+        "rust_additions": 1129,
+        "rust_deletions": 130,
+        "breaking_changes": 1,
+        "security_fixes": 0,
+        "issues_created": 18,
+        "issues_updated": 47,
+        "lens_merged_prs": 0,
+        "lens_open_prs_new": 0
+      }
+    },
+    {
+      "date": "2026-12-21",
+      "window_start": "2026-12-20T01:00:00Z",
+      "window_end": "2026-12-21T01:00:00Z",
+      "report_path": "data/reports/2026-12-21.json",
+      "markdown_path": "reports/2026-12-21.md",
+      "ai_enriched": false,
+      "headline_zh": "低频迭代日：合入 31 个 PR（Rust 5 个），聚焦供应商与核心网关",
+      "stats": {
+        "releases": 0,
+        "merged_prs": 31,
+        "main_prs": 30,
+        "rc_prs": 0,
+        "lts_prs": 1,
+        "rust_workspace_prs": 2,
+        "rust_bridge_prs": 3,
+        "rust_other_prs": 0,
+        "rust_total_prs": 5,
+        "rust_additions": 189,
+        "rust_deletions": 87,
+        "breaking_changes": 0,
+        "security_fixes": 0,
+        "issues_created": 12,
+        "issues_updated": 29,
+        "lens_merged_prs": 0,
+        "lens_open_prs_new": 0
+      }
+    },
+    {
+      "date": "2026-12-20",
+      "window_start": "2026-12-19T01:00:00Z",
+      "window_end": "2026-12-20T01:00:00Z",
+      "report_path": "data/reports/2026-12-20.json",
+      "markdown_path": "reports/2026-12-20.md",
+      "ai_enriched": false,
+      "headline_zh": "发布 v1.114.2；社区合入 33 个 PR（含 6 个 Rust 相关改动）",
+      "stats": {
+        "releases": 1,
+        "merged_prs": 33,
+        "main_prs": 32,
+        "rc_prs": 0,
+        "lts_prs": 0,
+        "rust_workspace_prs": 5,
+        "rust_bridge_prs": 1,
+        "rust_other_prs": 0,
+        "rust_total_prs": 6,
+        "rust_additions": 391,
+        "rust_deletions": 73,
+        "breaking_changes": 2,
+        "security_fixes": 0,
+        "issues_created": 14,
+        "issues_updated": 37,
+        "lens_merged_prs": 0,
+        "lens_open_prs_new": 0
+      }
+    },
+    {
+      "date": "2026-12-19",
+      "window_start": "2026-12-18T01:00:00Z",
+      "window_end": "2026-12-19T01:00:00Z",
+      "report_path": "data/reports/2026-12-19.json",
+      "markdown_path": "reports/2026-12-19.md",
+      "ai_enriched": false,
+      "headline_zh": "发布 v1.116.0-dev.1、v1.114.1 等 6 个版本；社区合入 150 个 PR（含 21 个 Rust 相关改动）",
+      "stats": {
+        "releases": 6,
+        "merged_prs": 150,
+        "main_prs": 130,
+        "rc_prs": 17,
+        "lts_prs": 3,
+        "rust_workspace_prs": 11,
+        "rust_bridge_prs": 8,
+        "rust_other_prs": 2,
+        "rust_total_prs": 21,
+        "rust_additions": 1096,
+        "rust_deletions": 297,
+        "breaking_changes": 15,
+        "security_fixes": 7,
+        "issues_created": 30,
+        "issues_updated": 410,
+        "lens_merged_prs": 0,
+        "lens_open_prs_new": 4
+      }
+    }
+  ]
+}
