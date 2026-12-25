@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-24T07:45:03Z",
+  "generated_at": "2026-12-25T07:56:54Z",
   "repo": "BerriAI/litellm",
   "companion_repos": [
     "BerriAI/lens"
   ],
-  "latest_date": "2026-12-24",
+  "latest_date": "2026-12-25",
   "latest_releases": {
     "stable": {
       "tag": "v1.115.0",
@@ -26,6 +26,43 @@
     }
   },
   "days": [
+    {
+      "date": "2026-12-25",
+      "window_start": "2026-12-24T01:00:00Z",
+      "window_end": "2026-12-25T01:00:00Z",
+      "report_path": "data/reports/2026-12-25.json",
+      "markdown_path": "reports/2026-12-25.md",
+      "ai_enriched": false,
+      "headline_zh": "社区合入 225 个 PR（Rust 43 个），重点推进核心网关与Proxy 管理",
+      "stats": {
+        "releases": 0,
+        "merged_prs": 225,
+        "main_prs": 217,
+        "rc_prs": 8,
+        "lts_prs": 0,
+        "rust_workspace_prs": 24,
+        "rust_bridge_prs": 13,
+        "rust_other_prs": 6,
+        "rust_total_prs": 43,
+        "rust_additions": 3309,
+        "rust_deletions": 350,
+        "breaking_changes": 4,
+        "security_fixes": 0,
+        "issues_created": 20,
+        "issues_updated": 73,
+        "issues_closed": 18,
+        "issues_active_commented": 58,
+        "issues_substantive_discussions": 49,
+        "issue_comments_in_window": 76,
+        "discussions_active": 3,
+        "lens_merged_prs": 0,
+        "lens_open_prs_new": 1,
+        "lens_issues_active": 1,
+        "blog_posts_new": 0,
+        "blog_posts_updated": 0,
+        "blog_posts_recent": 20
+      }
+    },
     {
       "date": "2026-12-24",
       "window_start": "2026-12-23T01:00:00Z",
