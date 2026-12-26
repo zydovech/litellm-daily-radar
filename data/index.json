@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-25T07:56:54Z",
+  "generated_at": "2026-12-26T07:39:52Z",
   "repo": "BerriAI/litellm",
   "companion_repos": [
     "BerriAI/lens"
   ],
-  "latest_date": "2026-12-25",
+  "latest_date": "2026-12-26",
   "latest_releases": {
     "stable": {
-      "tag": "v1.115.0",
-      "name": "v1.115.0",
-      "published_at": "2026-12-22T21:49:52Z",
-      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.115.0"
+      "tag": "v1.115.1",
+      "name": "v1.115.1",
+      "published_at": "2026-12-25T02:10:08Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.115.1"
     },
     "lts": {
       "tag": "v1.108.35",
@@ -26,6 +26,43 @@
     }
   },
   "days": [
+    {
+      "date": "2026-12-26",
+      "window_start": "2026-12-25T01:00:00Z",
+      "window_end": "2026-12-26T01:00:00Z",
+      "report_path": "data/reports/2026-12-26.json",
+      "markdown_path": "reports/2026-12-26.md",
+      "ai_enriched": false,
+      "headline_zh": "发布 v1.115.1、v1.114.3；社区合入 85 个 PR（含 10 个 Rust 相关改动）",
+      "stats": {
+        "releases": 2,
+        "merged_prs": 85,
+        "main_prs": 85,
+        "rc_prs": 0,
+        "lts_prs": 0,
+        "rust_workspace_prs": 5,
+        "rust_bridge_prs": 2,
+        "rust_other_prs": 3,
+        "rust_total_prs": 10,
+        "rust_additions": 486,
+        "rust_deletions": 67,
+        "breaking_changes": 1,
+        "security_fixes": 0,
+        "issues_created": 12,
+        "issues_updated": 35,
+        "issues_closed": 8,
+        "issues_active_commented": 31,
+        "issues_substantive_discussions": 30,
+        "issue_comments_in_window": 44,
+        "discussions_active": 5,
+        "lens_merged_prs": 0,
+        "lens_open_prs_new": 0,
+        "lens_issues_active": 1,
+        "blog_posts_new": 0,
+        "blog_posts_updated": 0,
+        "blog_posts_recent": 20
+      }
+    },
     {
       "date": "2026-12-25",
       "window_start": "2026-12-24T01:00:00Z",
