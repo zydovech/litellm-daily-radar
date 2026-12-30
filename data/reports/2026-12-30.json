@@ -1,0 +1,4782 @@
+{
+  "date": "2026-12-30",
+  "timezone": "Asia/Shanghai",
+  "window_start": "2026-12-29T01:00:00Z",
+  "window_end": "2026-12-30T01:00:00Z",
+  "generated_at": "2026-12-30T08:21:14Z",
+  "ai_enriched": false,
+  "headline_zh": "发布 v1.116.0；社区合入 85 个 PR（含 14 个 Rust 相关改动）",
+  "executive_summary_zh": [
+    "版本发布：本周期共发布 1 个版本 — v1.116.0（稳定版，579 PR，5 项 Action Required）。",
+    "合入节奏：共合入 85 个 PR（main 67 / rc 12 / lts 6），按提交类型分布为 fix 48、test 14、feat 13、refactor 3。",
+    "Rust 演进：共 14 个 Rust 相关 PR（Cargo Workspace 9 / Bridge & Router 5 / 测试与打包 0），Rust 侧代码变动 +1299 / -163 行，最活跃 Crate 为 router-core、llms、host-python、model-catalog。",
+    "功能热点：PR 数量排名前三的领域为 核心网关、路由与 API（20）、供应商、模型与 Cost Map（17）、测试、打包、CI 与杂项（17）。",
+    "安全与兼容性：7 项破坏性/需关注变更（#45609、#47694、#58581）。",
+    "Issue 讨论脉搏：新建 23 / 关闭 15 / 实质讨论 28 个（窗口评论 47 条，高热议题 #62268、#62343、#62018），活跃 Discussion 12 个；伴随 Rust 仓库 BerriAI/lens 合入 0 个 PR、新开 1 个 PR、活跃 Issue 2 个。"
+  ],
+  "rust_spotlight_zh": "本周期共捕获 14 个 Rust 相关合入 PR（按文件路径 3 层精准识别）：Cargo Workspace 核心层 9 个、Python 桥接与 Router 层 5 个、测试与 Maturin 打包层 0 个，累计 Rust 侧代码变更 +1299 / -163 行。高频改动的 Crate 包括：router-core（2 PR, +818/-89）、llms（2 PR, +86/-4）、host-python（2 PR, +20/-4）、model-catalog（2 PR, +6/-0）。核心 Workspace 代表变动：#58927 fix(router): cool down only the failing Kubernetes pod, not its whole deployment；#62362 fix(bedrock): forward the task-budgets beta to Invoke and Converse；#62246 fix(router): cool a pod-discovery deployment once no other pod is answering。伴随 Rust 仓库 BerriAI/lens 合入 0 个 PR、新开 1 个 PR（当前最新 Release：v0.15.0）。",
+  "stats": {
+    "releases": 1,
+    "merged_prs": 85,
+    "main_prs": 67,
+    "rc_prs": 12,
+    "lts_prs": 6,
+    "rust_workspace_prs": 9,
+    "rust_bridge_prs": 5,
+    "rust_other_prs": 0,
+    "rust_total_prs": 14,
+    "rust_additions": 1299,
+    "rust_deletions": 163,
+    "breaking_changes": 7,
+    "security_fixes": 0,
+    "issues_created": 23,
+    "issues_updated": 51,
+    "issues_closed": 15,
+    "issues_active_commented": 35,
+    "issues_substantive_discussions": 28,
+    "issue_comments_in_window": 47,
+    "discussions_active": 12,
+    "lens_merged_prs": 0,
+    "lens_open_prs_new": 1,
+    "lens_issues_active": 2,
+    "blog_posts_new": 0,
+    "blog_posts_updated": 0,
+    "blog_posts_recent": 20
+  },
+  "releases": [
+    {
+      "tag": "v1.116.0",
+      "name": "v1.116.0",
+      "channel": "stable",
+      "prerelease": false,
+      "published_at": "2026-12-29T23:57:19Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.116.0",
+      "pr_count": 579,
+      "action_required": [
+        "fix(terraform)!: send explicit zero limits and support clear_fields on litellm_team (#58581)",
+        "fix(accounting)!: use the spend queues for ordinary requests unless use_spend_logs_ledger is true (#58604)",
+        "refactor(mcp)!: remove public_mcp_hub_strict_whitelist legacy hub mode (#58719)",
+        "refactor!: remove the retired OpenAI and Azure Assistants API (#58361)",
+        "refactor(logging)!: remove the supabase logging integration (#59218)"
+      ],
+      "highlights": [
+        "fix(terraform)!: send explicit zero limits and support clear_fields on litellm_team (#58581)",
+        "fix(accounting)!: use the spend queues for ordinary requests unless use_spend_logs_ledger is true (#58604)",
+        "refactor(mcp)!: remove public_mcp_hub_strict_whitelist legacy hub mode (#58719)",
+        "refactor!: remove the retired OpenAI and Azure Assistants API (#58361)",
+        "feat(ui): view and edit virtual key model aliases in Key Info and Edit Key (#58567)",
+        "feat(terraform): support allowed_tools and AWS SigV4 credentials on litellm_mcp_server (#58383)",
+        "feat(terraform): add cache token pricing and cost drift detection to litellm_model (#58580)",
+        "feat(terraform): manage team router_settings.fallbacks (#58578)",
+        "feat(terraform): add litellm_team server_metadata and PATCH metadata updates (#58579)",
+        "feat(otel): add litellm.used_client_oauth_token to OTel v2 generation spans (#58688)",
+        "feat(ui): opt-in Agent Hub and MCP Hub on the public AI Hub (#58603)",
+        "feat(alerting): make the model deprecation alert repeat interval configurable (#58689)"
+      ],
+      "summary_zh": "v1.116.0（稳定版），包含 579 个 PR，含 5 项需关注变更（Action Required），提炼 12 条重点更新。"
+    }
+  ],
+  "latest_channel_releases": {
+    "stable": {
+      "tag": "v1.116.0",
+      "name": "v1.116.0",
+      "published_at": "2026-12-29T23:57:19Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.116.0"
+    },
+    "lts": {
+      "tag": "v1.108.35",
+      "name": "1.108.35 (LTS)",
+      "published_at": "2026-12-23T23:07:24Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.108.35"
+    },
+    "prerelease": {
+      "tag": "v1.116.0-rc.1",
+      "name": "v1.116.0-rc.1",
+      "published_at": "2026-12-23T05:52:59Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.116.0-rc.1"
+    }
+  },
+  "rust_crates": [
+    {
+      "crate": "router-core",
+      "pr_count": 2,
+      "additions": 818,
+      "deletions": 89,
+      "pr_numbers": [
+        62246,
+        58927
+      ]
+    },
+    {
+      "crate": "llms",
+      "pr_count": 2,
+      "additions": 86,
+      "deletions": 4,
+      "pr_numbers": [
+        62362,
+        62221
+      ]
+    },
+    {
+      "crate": "host-python",
+      "pr_count": 2,
+      "additions": 20,
+      "deletions": 4,
+      "pr_numbers": [
+        62219,
+        62194
+      ]
+    },
+    {
+      "crate": "model-catalog",
+      "pr_count": 2,
+      "additions": 6,
+      "deletions": 0,
+      "pr_numbers": [
+        62221,
+        59578
+      ]
+    },
+    {
+      "crate": "python-bridge",
+      "pr_count": 1,
+      "additions": 39,
+      "deletions": 14,
+      "pr_numbers": [
+        58927
+      ]
+    },
+    {
+      "crate": "callbacks-prometheus",
+      "pr_count": 1,
+      "additions": 21,
+      "deletions": 0,
+      "pr_numbers": [
+        58927
+      ]
+    },
+    {
+      "crate": "config",
+      "pr_count": 1,
+      "additions": 2,
+      "deletions": 2,
+      "pr_numbers": [
+        62120
+      ]
+    },
+    {
+      "crate": "gateway-auth-core",
+      "pr_count": 1,
+      "additions": 2,
+      "deletions": 0,
+      "pr_numbers": [
+        61728
+      ]
+    }
+  ],
+  "rust_changes": [
+    {
+      "number": 61728,
+      "title": "fix(gigachat): run a call on its own credentials instead of the host's access token",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/61728",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T23:47:36Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "gigachat",
+      "is_breaking": false,
+      "tier": "workspace",
+      "crates": [
+        "gateway-auth-core"
+      ],
+      "rust_additions": 2,
+      "rust_deletions": 0,
+      "total_additions": 735,
+      "total_deletions": 33,
+      "rust_files": [
+        {
+          "path": "litellm/rust/crates/gateway-auth-core/src/body/names.rs",
+          "additions": 2,
+          "deletions": 0
+        }
+      ]
+    },
+    {
+      "number": 62362,
+      "title": "fix(bedrock): forward the task-budgets beta to Invoke and Converse",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62362",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T22:01:53Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "bedrock",
+      "is_breaking": false,
+      "tier": "workspace",
+      "crates": [
+        "llms"
+      ],
+      "rust_additions": 82,
+      "rust_deletions": 1,
+      "total_additions": 238,
+      "total_deletions": 15,
+      "rust_files": [
+        {
+          "path": "litellm/rust/crates/llms/src/bedrock/messages/invoke/betas.rs",
+          "additions": 40,
+          "deletions": 1
+        },
+        {
+          "path": "litellm/rust/crates/llms/src/bedrock/messages/invoke/request.rs",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "path": "litellm/rust/crates/llms/src/bedrock_mantle/messages/transformation.rs",
+          "additions": 40,
+          "deletions": 0
+        }
+      ]
+    },
+    {
+      "number": 62120,
+      "title": "refactor(roles): rename the roles setting to enable_custom_roles",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62120",
+      "author": "shrey-berri",
+      "merged_at": "2026-12-29T08:24:36Z",
+      "base_ref": "main",
+      "cc_type": "refactor",
+      "cc_scope": "roles",
+      "is_breaking": false,
+      "tier": "workspace",
+      "crates": [
+        "config"
+      ],
+      "rust_additions": 2,
+      "rust_deletions": 2,
+      "total_additions": 86,
+      "total_deletions": 77,
+      "rust_files": [
+        {
+          "path": "litellm/rust/crates/config/generated/db_settings.json",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "path": "litellm/rust/crates/config/src/db/settings/keys.rs",
+          "additions": 1,
+          "deletions": 1
+        }
+      ]
+    },
+    {
+      "number": 62246,
+      "title": "fix(router): cool a pod-discovery deployment once no other pod is answering",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62246",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T06:21:00Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "router",
+      "is_breaking": false,
+      "tier": "workspace",
+      "crates": [
+        "router-core"
+      ],
+      "rust_additions": 25,
+      "rust_deletions": 20,
+      "total_additions": 25,
+      "total_deletions": 20,
+      "rust_files": [
+        {
+          "path": "litellm/rust/crates/router-core/src/health.rs",
+          "additions": 25,
+          "deletions": 20
+        }
+      ]
+    },
+    {
+      "number": 62221,
+      "title": "fix(bedrock): floor maxTokens at 16 for every OpenAI GPT model on Converse",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62221",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T04:03:59Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "bedrock",
+      "is_breaking": false,
+      "tier": "workspace",
+      "crates": [
+        "llms",
+        "model-catalog"
+      ],
+      "rust_additions": 7,
+      "rust_deletions": 3,
+      "total_additions": 472,
+      "total_deletions": 16,
+      "rust_files": [
+        {
+          "path": "litellm/rust/crates/llms/src/bedrock/chat/converse_transformation.rs",
+          "additions": 4,
+          "deletions": 3
+        },
+        {
+          "path": "litellm/rust/crates/model-catalog/src/wire/attributes.rs",
+          "additions": 3,
+          "deletions": 0
+        }
+      ]
+    },
+    {
+      "number": 62219,
+      "title": "perf(host-python): backport #62194 to rc/1.117.0 to shrink the runtime",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62219",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T03:56:18Z",
+      "base_ref": "rc/1.117.0",
+      "cc_type": "perf",
+      "cc_scope": "host-python",
+      "is_breaking": false,
+      "tier": "workspace",
+      "crates": [
+        "host-python"
+      ],
+      "rust_additions": 10,
+      "rust_deletions": 2,
+      "total_additions": 10,
+      "total_deletions": 2,
+      "rust_files": [
+        {
+          "path": "litellm/rust/crates/host-python/src/runtime.rs",
+          "additions": 10,
+          "deletions": 2
+        }
+      ]
+    },
+    {
+      "number": 58927,
+      "title": "fix(router): cool down only the failing Kubernetes pod, not its whole deployment",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/58927",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T03:46:53Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "router",
+      "is_breaking": false,
+      "tier": "workspace",
+      "crates": [
+        "callbacks-prometheus",
+        "python-bridge",
+        "router-core"
+      ],
+      "rust_additions": 1038,
+      "rust_deletions": 119,
+      "total_additions": 2966,
+      "total_deletions": 275,
+      "rust_files": [
+        {
+          "path": "litellm/router_rust/core.py",
+          "additions": 68,
+          "deletions": 10
+        },
+        {
+          "path": "litellm/router_rust/invoke/streaming.py",
+          "additions": 9,
+          "deletions": 2
+        },
+        {
+          "path": "litellm/router_rust/invoke/walk.py",
+          "additions": 4,
+          "deletions": 0
+        },
+        {
+          "path": "litellm/router_rust/surface/health.py",
+          "additions": 102,
+          "deletions": 23
+        },
+        {
+          "path": "litellm/rust/crates/callbacks-prometheus/families.json",
+          "additions": 19,
+          "deletions": 0
+        },
+        {
+          "path": "litellm/rust/crates/callbacks-prometheus/tests/exposition/python.txt",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "path": "litellm/rust/crates/python-bridge/src/router/host.rs",
+          "additions": 8,
+          "deletions": 7
+        },
+        {
+          "path": "litellm/rust/crates/python-bridge/src/router/mod.rs",
+          "additions": 31,
+          "deletions": 7
+        },
+        {
+          "path": "litellm/rust/crates/router-core/src/call.rs",
+          "additions": 63,
+          "deletions": 13
+        },
+        {
+          "path": "litellm/rust/crates/router-core/src/call/stream.rs",
+          "additions": 17,
+          "deletions": 1
+        },
+        {
+          "path": "litellm/rust/crates/router-core/src/error.rs",
+          "additions": 10,
+          "deletions": 2
+        },
+        {
+          "path": "litellm/rust/crates/router-core/src/health.rs",
+          "additions": 469,
+          "deletions": 37
+        },
+        {
+          "path": "litellm/rust/crates/router-core/src/host.rs",
+          "additions": 14,
+          "deletions": 0
+        },
+        {
+          "path": "litellm/rust/crates/router-core/src/lib.rs",
+          "additions": 8,
+          "deletions": 6
+        },
+        {
+          "path": "litellm/rust/crates/router-core/src/pre_call_checks/enforce_model_rate_limits.rs",
+          "additions": 2,
+          "deletions": 2
+        },
+        {
+          "path": "litellm/rust/crates/router-core/src/select.rs",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "path": "litellm/rust/crates/router-core/tests/call_loop.rs",
+          "additions": 209,
+          "deletions": 7
+        },
+        {
+          "path": "litellm/rust_bridge/_rust.pyi",
+          "additions": 2,
+          "deletions": 1
+        }
+      ]
+    },
+    {
+      "number": 62194,
+      "title": "perf(host-python): share PyO3 delivery for pending futures",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62194",
+      "author": "yujonglee-berri",
+      "merged_at": "2026-12-29T03:43:04Z",
+      "base_ref": "main",
+      "cc_type": "perf",
+      "cc_scope": "host-python",
+      "is_breaking": false,
+      "tier": "workspace",
+      "crates": [
+        "host-python"
+      ],
+      "rust_additions": 10,
+      "rust_deletions": 2,
+      "total_additions": 10,
+      "total_deletions": 2,
+      "rust_files": [
+        {
+          "path": "litellm/rust/crates/host-python/src/runtime.rs",
+          "additions": 10,
+          "deletions": 2
+        }
+      ]
+    },
+    {
+      "number": 59578,
+      "title": "feat(model-catalog): read bedrock_converse_min_max_tokens so cost map rows that set it pass the guard",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59578",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T01:27:30Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "model-catalog",
+      "is_breaking": false,
+      "tier": "workspace",
+      "crates": [
+        "model-catalog"
+      ],
+      "rust_additions": 3,
+      "rust_deletions": 0,
+      "total_additions": 3,
+      "total_deletions": 0,
+      "rust_files": [
+        {
+          "path": "litellm/rust/crates/model-catalog/src/wire/attributes.rs",
+          "additions": 3,
+          "deletions": 0
+        }
+      ]
+    },
+    {
+      "number": 62352,
+      "title": "fix(rust_bridge): free replaced cost maps from the capabilities cache",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62352",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T18:09:37Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "rust_bridge",
+      "is_breaking": false,
+      "tier": "bridge",
+      "crates": [],
+      "rust_additions": 55,
+      "rust_deletions": 6,
+      "total_additions": 55,
+      "total_deletions": 6,
+      "rust_files": [
+        {
+          "path": "litellm/rust_bridge/host/model_capabilities.py",
+          "additions": 23,
+          "deletions": 4
+        },
+        {
+          "path": "tests/unit/rust_bridge/host/test_model_capabilities.py",
+          "additions": 32,
+          "deletions": 2
+        }
+      ]
+    },
+    {
+      "number": 58679,
+      "title": "feat(proxy): add no_log_mode so no-log can redact instead of skipping callbacks",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/58679",
+      "author": "yucheng-berri",
+      "merged_at": "2026-12-29T01:46:18Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "tier": "bridge",
+      "crates": [],
+      "rust_additions": 49,
+      "rust_deletions": 3,
+      "total_additions": 2991,
+      "total_deletions": 24,
+      "rust_files": [
+        {
+          "path": "litellm/router_rust/invoke/endpoints.py",
+          "additions": 47,
+          "deletions": 1
+        },
+        {
+          "path": "litellm/router_rust/steps/prerouting.py",
+          "additions": 2,
+          "deletions": 2
+        }
+      ]
+    },
+    {
+      "number": 61351,
+      "title": "fix(messages): bill a content policy fallback to Claude from Claude's own reply",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/61351",
+      "author": "yucheng-berri",
+      "merged_at": "2026-12-29T01:46:02Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "messages",
+      "is_breaking": false,
+      "tier": "bridge",
+      "crates": [],
+      "rust_additions": 8,
+      "rust_deletions": 3,
+      "total_additions": 279,
+      "total_deletions": 9,
+      "rust_files": [
+        {
+          "path": "litellm/router_rust/core.py",
+          "additions": 8,
+          "deletions": 3
+        }
+      ]
+    },
+    {
+      "number": 62192,
+      "title": "fix(rust-bridge): backport #62172 to rc/1.117.0 so PyInstaller apps start",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62192",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T01:44:35Z",
+      "base_ref": "rc/1.117.0",
+      "cc_type": "fix",
+      "cc_scope": "rust-bridge",
+      "is_breaking": false,
+      "tier": "bridge",
+      "crates": [],
+      "rust_additions": 4,
+      "rust_deletions": 1,
+      "total_additions": 16,
+      "total_deletions": 1,
+      "rust_files": [
+        {
+          "path": "litellm/rust_bridge/AGENTS.md",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "path": "litellm/rust_bridge/__init__.py",
+          "additions": 3,
+          "deletions": 1
+        }
+      ]
+    },
+    {
+      "number": 62172,
+      "title": "fix(rust-bridge): add an import statement for the native runtime so PyInstaller apps start",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62172",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T01:36:39Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "rust-bridge",
+      "is_breaking": false,
+      "tier": "bridge",
+      "crates": [],
+      "rust_additions": 4,
+      "rust_deletions": 1,
+      "total_additions": 16,
+      "total_deletions": 1,
+      "rust_files": [
+        {
+          "path": "litellm/rust_bridge/AGENTS.md",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "path": "litellm/rust_bridge/__init__.py",
+          "additions": 3,
+          "deletions": 1
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "core_gateway",
+      "name_zh": "核心网关、路由与 API",
+      "count": 20,
+      "rust_count": 5,
+      "type_breakdown": {
+        "fix": 16,
+        "feat": 3,
+        "refactor": 1
+      },
+      "highlights_zh": [
+        "#58679 feat(proxy): add no_log_mode so no-log can redact instead of skipping callbacks",
+        "#62191 feat(gradium): add speech-to-text support",
+        "#62373 feat(db): add token check columns to the MCP server table",
+        "[Rust] #58927 fix(router): cool down only the failing Kubernetes pod, not its whole deployment"
+      ]
+    },
+    {
+      "id": "providers_models",
+      "name_zh": "供应商、模型与 Cost Map",
+      "count": 17,
+      "rust_count": 3,
+      "type_breakdown": {
+        "fix": 12,
+        "feat": 5
+      },
+      "highlights_zh": [
+        "[Rust] #59578 feat(model-catalog): read bedrock_converse_min_max_tokens so cost map rows that set it pass the guard",
+        "#62188 feat(anthropic): prefer a saved Claude subscription over the deployment api key",
+        "#62176 feat(cost-map): add databricks zero data retention Claude Fable 5.1 and Claude Fable 5.2",
+        "#62235 feat(cost-map): add fal_ai Krea 2 image-to-image rows"
+      ]
+    },
+    {
+      "id": "tests_ci_chore",
+      "name_zh": "测试、打包、CI 与杂项",
+      "count": 17,
+      "rust_count": 0,
+      "type_breakdown": {
+        "test": 14,
+        "chore": 1,
+        "ci": 1,
+        "docs": 1
+      },
+      "highlights_zh": [
+        "#62108 test(e2e): run agent conversations on every new model before it reaches the cost map",
+        "#59043 test(mcp): sign in, reconnect and cancel through a real browser",
+        "#62200 docs(skills): add 5 flagship user-facing agent skills under .github/skills/",
+        "#62394 test(integration): keep providers failures readable when the step is cut off and cut the per-boot schema push"
+      ]
+    },
+    {
+      "id": "admin_auth_ui",
+      "name_zh": "Proxy 管理、RBAC、Auth 与 UI",
+      "count": 9,
+      "rust_count": 1,
+      "type_breakdown": {
+        "fix": 5,
+        "revert": 2,
+        "refactor": 2
+      },
+      "highlights_zh": [
+        "[Rust] #62120 refactor(roles): rename the roles setting to enable_custom_roles",
+        "#62409 fix(proxy): backport CLI and Claude Code gateway sign-in fixes to lts/1.108.x (#55334)",
+        "#62222 refactor(ui): migrate final three Phase 1 dashboard forms onto form kit",
+        "#62350 fix(ui): let admins edit a saved LLM-as-a-Judge guardrail"
+      ]
+    },
+    {
+      "id": "mcp_agents",
+      "name_zh": "MCP、Agents 与发现",
+      "count": 8,
+      "rust_count": 0,
+      "type_breakdown": {
+        "fix": 5,
+        "feat": 3
+      },
+      "highlights_zh": [
+        "#59112 feat(proxy): offer cloud agent discovery as an opt-in beta",
+        "#58294 feat(mcp): show which account a key uses",
+        "#59109 feat(proxy): start cloud agent discovery behind an off by default setting",
+        "#62367 fix(mcp): backport #62116 to rc/1.116.0"
+      ]
+    },
+    {
+      "id": "guardrails_obs",
+      "name_zh": "Guardrails、可观测性与日志",
+      "count": 7,
+      "rust_count": 0,
+      "type_breakdown": {
+        "fix": 6,
+        "feat": 1
+      },
+      "highlights_zh": [
+        "#58693 feat(otel): stamp allowlisted spend_logs_metadata keys on the v2 server span",
+        "#50157 fix(prometheus): stop litellm_deployment_state sticking at 2 after a cooldown",
+        "#57606 fix(guardrails): run tag-scoped logging_only guardrails on tagged requests",
+        "#62158 fix(proxy): honor a key's disabled callbacks on pass-through routes"
+      ]
+    },
+    {
+      "id": "rust_perf",
+      "name_zh": "Rust 专项与性能优化",
+      "count": 5,
+      "rust_count": 5,
+      "type_breakdown": {
+        "fix": 3,
+        "perf": 2
+      },
+      "highlights_zh": [
+        "[Rust] #62219 perf(host-python): backport #62194 to rc/1.117.0 to shrink the runtime",
+        "[Rust] #62194 perf(host-python): share PyO3 delivery for pending futures",
+        "#62352 fix(rust_bridge): free replaced cost maps from the capabilities cache",
+        "#62192 fix(rust-bridge): backport #62172 to rc/1.117.0 so PyInstaller apps start"
+      ]
+    },
+    {
+      "id": "security_breaking",
+      "name_zh": "安全修复与破坏性变更",
+      "count": 2,
+      "rust_count": 0,
+      "type_breakdown": {
+        "feat": 1,
+        "fix": 1
+      },
+      "highlights_zh": [
+        "#45609 feat(bedrock)!: bridge OpenAI model function tools with reasoning to native /responses instead of Converse",
+        "#47694 fix(proxy)!: send the mapped Azure AI Search index name on the azure_ai passthrough"
+      ]
+    }
+  ],
+  "prs": [
+    {
+      "number": 62416,
+      "title": "feat(cost-map): add Replicate ideogram-v4-turbo, recraft-v4-styles, and recraft-v4-styles-svg rows",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62416",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-30T00:39:16Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "cost-map",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 36,
+      "deletions": 0,
+      "changed_files": 2
+    },
+    {
+      "number": 62397,
+      "title": "fix(model_info): match each capability rule against a model name once per lookup",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62397",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-30T00:21:35Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "model_info",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 100,
+      "deletions": 5,
+      "changed_files": 3
+    },
+    {
+      "number": 62409,
+      "title": "fix(proxy): backport CLI and Claude Code gateway sign-in fixes to lts/1.108.x (#55334)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62409",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T23:57:33Z",
+      "base_ref": "lts/1.108.x",
+      "cc_type": "fix",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "admin_auth_ui",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 711,
+      "deletions": 73,
+      "changed_files": 8
+    },
+    {
+      "number": 61728,
+      "title": "fix(gigachat): run a call on its own credentials instead of the host's access token",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/61728",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T23:47:36Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "gigachat",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": "workspace",
+      "crates": [
+        "gateway-auth-core"
+      ],
+      "additions": 735,
+      "deletions": 33,
+      "changed_files": 13
+    },
+    {
+      "number": 59043,
+      "title": "test(mcp): sign in, reconnect and cancel through a real browser",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59043",
+      "author": "shrey-berri",
+      "merged_at": "2026-12-29T23:44:09Z",
+      "base_ref": "main",
+      "cc_type": "test",
+      "cc_scope": "mcp",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 581,
+      "deletions": 1,
+      "changed_files": 3
+    },
+    {
+      "number": 62358,
+      "title": "fix(mcp): return in-flight tool call results when the proxy gets an exit signal",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62358",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T23:17:09Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "mcp",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "mcp_agents",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 342,
+      "deletions": 39,
+      "changed_files": 7
+    },
+    {
+      "number": 62373,
+      "title": "feat(db): add token check columns to the MCP server table",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62373",
+      "author": "shrey-berri",
+      "merged_at": "2026-12-29T22:53:03Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "db",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 25,
+      "deletions": 0,
+      "changed_files": 5
+    },
+    {
+      "number": 62388,
+      "title": "test(ui): fix five browser tests that fail on timing",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62388",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T22:36:25Z",
+      "base_ref": "main",
+      "cc_type": "test",
+      "cc_scope": "ui",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 31,
+      "deletions": 14,
+      "changed_files": 5
+    },
+    {
+      "number": 59112,
+      "title": "feat(proxy): offer cloud agent discovery as an opt-in beta",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59112",
+      "author": "shrey-berri",
+      "merged_at": "2026-12-29T22:02:48Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "mcp_agents",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 4281,
+      "deletions": 1319,
+      "changed_files": 9
+    },
+    {
+      "number": 62362,
+      "title": "fix(bedrock): forward the task-budgets beta to Invoke and Converse",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62362",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T22:01:53Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "bedrock",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": "workspace",
+      "crates": [
+        "llms"
+      ],
+      "additions": 238,
+      "deletions": 15,
+      "changed_files": 14
+    },
+    {
+      "number": 62394,
+      "title": "test(integration): keep providers failures readable when the step is cut off and cut the per-boot schema push",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62394",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T21:40:23Z",
+      "base_ref": "main",
+      "cc_type": "test",
+      "cc_scope": "integration",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 323,
+      "deletions": 43,
+      "changed_files": 10
+    },
+    {
+      "number": 62403,
+      "title": "test(integration): wait for the metered reply's usage to settle before the OTPM fallback request",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62403",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T21:27:07Z",
+      "base_ref": "main",
+      "cc_type": "test",
+      "cc_scope": "integration",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 24,
+      "deletions": 2,
+      "changed_files": 1
+    },
+    {
+      "number": 62265,
+      "title": "fix(proxy): make response headers callback output sendable on every route",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62265",
+      "author": "jesus-berri",
+      "merged_at": "2026-12-29T21:17:09Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 393,
+      "deletions": 25,
+      "changed_files": 9
+    },
+    {
+      "number": 50157,
+      "title": "fix(prometheus): stop litellm_deployment_state sticking at 2 after a cooldown",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/50157",
+      "author": "yucheng-berri",
+      "merged_at": "2026-12-29T21:16:39Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "prometheus",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 2986,
+      "deletions": 26,
+      "changed_files": 11
+    },
+    {
+      "number": 62400,
+      "title": "revert(proxy): stop letting No Default Models teams through the organization model check (#60855)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62400",
+      "author": "yucheng-berri",
+      "merged_at": "2026-12-29T21:16:25Z",
+      "base_ref": "rc/1.117.0",
+      "cc_type": "revert",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "admin_auth_ui",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 2,
+      "deletions": 78,
+      "changed_files": 4
+    },
+    {
+      "number": 62399,
+      "title": "revert(proxy): stop letting No Default Models teams through the organization model check (#60855)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62399",
+      "author": "yucheng-berri",
+      "merged_at": "2026-12-29T21:15:58Z",
+      "base_ref": "main",
+      "cc_type": "revert",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "admin_auth_ui",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 2,
+      "deletions": 78,
+      "changed_files": 4
+    },
+    {
+      "number": 62402,
+      "title": "test(e2e): use main's token count and stream timing limits (backport #53023 and #61586 to lts/1.108.x)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62402",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T21:15:52Z",
+      "base_ref": "lts/1.108.x",
+      "cc_type": "test",
+      "cc_scope": "e2e",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 17,
+      "deletions": 12,
+      "changed_files": 4
+    },
+    {
+      "number": 62382,
+      "title": "test(ui): backport #62132 to rc/1.116.0 to fix the UI e2e suite",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62382",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T21:05:17Z",
+      "base_ref": "rc/1.116.0",
+      "cc_type": "test",
+      "cc_scope": "ui",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 88,
+      "deletions": 100,
+      "changed_files": 10
+    },
+    {
+      "number": 62350,
+      "title": "fix(ui): let admins edit a saved LLM-as-a-Judge guardrail",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62350",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T20:45:58Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "ui",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "admin_auth_ui",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 397,
+      "deletions": 80,
+      "changed_files": 9
+    },
+    {
+      "number": 62383,
+      "title": "test(router): read usage across the minute change in the acompletion counting test",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62383",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T20:33:22Z",
+      "base_ref": "main",
+      "cc_type": "test",
+      "cc_scope": "router",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 5,
+      "deletions": 3,
+      "changed_files": 1
+    },
+    {
+      "number": 62384,
+      "title": "test(ui): set the decisions mode in the Decisions header browser test (lts/1.108.x)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62384",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T19:59:09Z",
+      "base_ref": "lts/1.108.x",
+      "cc_type": "test",
+      "cc_scope": "ui",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 2,
+      "deletions": 1,
+      "changed_files": 1
+    },
+    {
+      "number": 62341,
+      "title": "fix(responses): backport #62303 to rc/1.116.0",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62341",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T19:34:57Z",
+      "base_ref": "rc/1.116.0",
+      "cc_type": "fix",
+      "cc_scope": "responses",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 139,
+      "deletions": 4,
+      "changed_files": 3
+    },
+    {
+      "number": 62367,
+      "title": "fix(mcp): backport #62116 to rc/1.116.0",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62367",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T19:33:05Z",
+      "base_ref": "rc/1.116.0",
+      "cc_type": "fix",
+      "cc_scope": "mcp",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "mcp_agents",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 1377,
+      "deletions": 125,
+      "changed_files": 14
+    },
+    {
+      "number": 62371,
+      "title": "fix(mcp): backport #62116 to rc/1.117.0",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62371",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T19:24:06Z",
+      "base_ref": "rc/1.117.0",
+      "cc_type": "fix",
+      "cc_scope": "mcp",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "mcp_agents",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 1360,
+      "deletions": 119,
+      "changed_files": 14
+    },
+    {
+      "number": 62354,
+      "title": "fix(otel): set gen_ai.response.cached on cache hits and keep the request model stable",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62354",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T19:04:28Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "otel",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 83,
+      "deletions": 3,
+      "changed_files": 5
+    },
+    {
+      "number": 62353,
+      "title": "fix(mcp): return 400 when REST tool arguments are not an object",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62353",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T19:04:23Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "mcp",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "mcp_agents",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 180,
+      "deletions": 0,
+      "changed_files": 3
+    },
+    {
+      "number": 59109,
+      "title": "feat(proxy): start cloud agent discovery behind an off by default setting",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59109",
+      "author": "shrey-berri",
+      "merged_at": "2026-12-29T18:57:10Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "mcp_agents",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 431,
+      "deletions": 36,
+      "changed_files": 16
+    },
+    {
+      "number": 62361,
+      "title": "fix(cost): bill Vertex AI Lyria 3 interactions at the per-song price",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62361",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T18:49:51Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "cost",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 167,
+      "deletions": 21,
+      "changed_files": 7
+    },
+    {
+      "number": 62357,
+      "title": "fix(speech): raise the no-audio error when a Gemini TTS reply has no audio",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62357",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T18:47:23Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "speech",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 10,
+      "deletions": 1,
+      "changed_files": 2
+    },
+    {
+      "number": 58294,
+      "title": "feat(mcp): show which account a key uses",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/58294",
+      "author": "shrey-berri",
+      "merged_at": "2026-12-29T18:33:14Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "mcp",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "mcp_agents",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 410,
+      "deletions": 91,
+      "changed_files": 11
+    },
+    {
+      "number": 62364,
+      "title": "fix(responses): backport #62303 to rc/1.117.0 so a chat moved from Opus 4.6 to Claude 5.6 stops returning 400",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62364",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T18:20:08Z",
+      "base_ref": "rc/1.117.0",
+      "cc_type": "fix",
+      "cc_scope": "responses",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 139,
+      "deletions": 4,
+      "changed_files": 3
+    },
+    {
+      "number": 62351,
+      "title": "fix(proxy): keep lazy inference routes off the backend component",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62351",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T18:17:59Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 111,
+      "deletions": 8,
+      "changed_files": 4
+    },
+    {
+      "number": 62349,
+      "title": "fix(helm): render whole-number extraEnvMap values without exponents",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62349",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T18:16:40Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "helm",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "admin_auth_ui",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 44,
+      "deletions": 2,
+      "changed_files": 2
+    },
+    {
+      "number": 62352,
+      "title": "fix(rust_bridge): free replaced cost maps from the capabilities cache",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62352",
+      "author": "kenneth-berri",
+      "merged_at": "2026-12-29T18:09:37Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "rust_bridge",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "rust_perf",
+      "rust_tier": "bridge",
+      "crates": [],
+      "additions": 55,
+      "deletions": 6,
+      "changed_files": 2
+    },
+    {
+      "number": 62359,
+      "title": "fix(collector): keep the sidecar of a passwordless database user starting with the pooler on (backport #61441 to lts/1.108.x)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62359",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T17:55:06Z",
+      "base_ref": "lts/1.108.x",
+      "cc_type": "fix",
+      "cc_scope": "collector",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 12,
+      "deletions": 1,
+      "changed_files": 2
+    },
+    {
+      "number": 62356,
+      "title": "chore: bump versions on lts/1.108.x",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62356",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T17:54:59Z",
+      "base_ref": "lts/1.108.x",
+      "cc_type": "chore",
+      "cc_scope": "",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 3,
+      "deletions": 3,
+      "changed_files": 2
+    },
+    {
+      "number": 62164,
+      "title": "fix(bedrock): backport #61254, #61514, #61651, and #61770 to rc/1.116.0",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62164",
+      "author": "ryan-crabbe-berri",
+      "merged_at": "2026-12-29T17:52:45Z",
+      "base_ref": "rc/1.116.0",
+      "cc_type": "fix",
+      "cc_scope": "bedrock",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 422,
+      "deletions": 21,
+      "changed_files": 2
+    },
+    {
+      "number": 62335,
+      "title": "test(e2e): move the Claude Code matrix to Sonnet 5.6 and Opus 5.6 on Bedrock",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62335",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T17:18:44Z",
+      "base_ref": "main",
+      "cc_type": "test",
+      "cc_scope": "e2e",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 68,
+      "deletions": 69,
+      "changed_files": 32
+    },
+    {
+      "number": 62314,
+      "title": "fix(cost-map): rolling model metadata audit (2026-12-29)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62314",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T17:15:23Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "cost-map",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 49,
+      "deletions": 0,
+      "changed_files": 3
+    },
+    {
+      "number": 62337,
+      "title": "fix(guardrails): retry Bedrock text-units-per-second throttles instead of splitting the input",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62337",
+      "author": "kerry-berri",
+      "merged_at": "2026-12-29T16:19:37Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "guardrails",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 54,
+      "deletions": 0,
+      "changed_files": 2
+    },
+    {
+      "number": 62303,
+      "title": "fix(responses): a chat moved from Opus 4.6 to Claude 5.6 returns 200 after a hosted MCP step, text, a web search, and a function call",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62303",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T16:12:02Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "responses",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 139,
+      "deletions": 4,
+      "changed_files": 3
+    },
+    {
+      "number": 62047,
+      "title": "fix(cost): bill every OpenAI file search call in a response",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62047",
+      "author": "kerry-berri",
+      "merged_at": "2026-12-29T13:28:57Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "cost",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 49,
+      "deletions": 2,
+      "changed_files": 2
+    },
+    {
+      "number": 62120,
+      "title": "refactor(roles): rename the roles setting to enable_custom_roles",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62120",
+      "author": "shrey-berri",
+      "merged_at": "2026-12-29T08:24:36Z",
+      "base_ref": "main",
+      "cc_type": "refactor",
+      "cc_scope": "roles",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "admin_auth_ui",
+      "rust_tier": "workspace",
+      "crates": [
+        "config"
+      ],
+      "additions": 86,
+      "deletions": 77,
+      "changed_files": 26
+    },
+    {
+      "number": 62273,
+      "title": "refactor: clean up the tech debt merged on 2026-12-28",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62273",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T08:22:38Z",
+      "base_ref": "main",
+      "cc_type": "refactor",
+      "cc_scope": "",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 2,
+      "deletions": 29,
+      "changed_files": 6
+    },
+    {
+      "number": 62116,
+      "title": "fix(mcp): bound the memory kept for listed tools and refresh old definitions",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62116",
+      "author": "shrey-berri",
+      "merged_at": "2026-12-29T07:58:47Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "mcp",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "mcp_agents",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 1362,
+      "deletions": 122,
+      "changed_files": 15
+    },
+    {
+      "number": 62224,
+      "title": "test(integration): import the callback modules before the text completion TTFT test starts its first-output deadline",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62224",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T07:41:08Z",
+      "base_ref": "main",
+      "cc_type": "test",
+      "cc_scope": "integration",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 11,
+      "deletions": 0,
+      "changed_files": 1
+    },
+    {
+      "number": 62158,
+      "title": "fix(proxy): honor a key's disabled callbacks on pass-through routes",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62158",
+      "author": "yucheng-berri",
+      "merged_at": "2026-12-29T07:34:14Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 229,
+      "deletions": 17,
+      "changed_files": 10
+    },
+    {
+      "number": 62263,
+      "title": "fix(proxy): warn when FORWARDED_ALLOW_IPS is * or only set in the config file",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62263",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T07:33:31Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "admin_auth_ui",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 121,
+      "deletions": 24,
+      "changed_files": 4
+    },
+    {
+      "number": 62250,
+      "title": "ci(cost-map): block a new model until its launch tests pass on released versions",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62250",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T07:00:28Z",
+      "base_ref": "main",
+      "cc_type": "ci",
+      "cc_scope": "cost-map",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 263,
+      "deletions": 22,
+      "changed_files": 6
+    },
+    {
+      "number": 62246,
+      "title": "fix(router): cool a pod-discovery deployment once no other pod is answering",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62246",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T06:21:00Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "router",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": "workspace",
+      "crates": [
+        "router-core"
+      ],
+      "additions": 25,
+      "deletions": 20,
+      "changed_files": 1
+    },
+    {
+      "number": 62242,
+      "title": "fix(openai): send tool result PDFs to Gemini behind a gateway api_base as image parts",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62242",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T05:36:05Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "openai",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 180,
+      "deletions": 10,
+      "changed_files": 2
+    },
+    {
+      "number": 62238,
+      "title": "fix(image_generation): keep in-place request writes from parallel guardrails",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62238",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T05:28:47Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "image_generation",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 82,
+      "deletions": 1,
+      "changed_files": 2
+    },
+    {
+      "number": 57606,
+      "title": "fix(guardrails): run tag-scoped logging_only guardrails on tagged requests",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/57606",
+      "author": "jesus-berri",
+      "merged_at": "2026-12-29T05:28:23Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "guardrails",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 576,
+      "deletions": 11,
+      "changed_files": 3
+    },
+    {
+      "number": 62241,
+      "title": "fix(cost-map): accept none on Azure Data Zone gpt-6.1-terra and xhigh on Data Zone gpt-5.4-pro",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62241",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T05:15:41Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "cost-map",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 91,
+      "deletions": 12,
+      "changed_files": 3
+    },
+    {
+      "number": 62235,
+      "title": "feat(cost-map): add fal_ai Krea 2 image-to-image rows",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62235",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T05:13:13Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "cost-map",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 66,
+      "deletions": 0,
+      "changed_files": 2
+    },
+    {
+      "number": 62225,
+      "title": "test(sqs): expect the outage burst to be redelivered once the queue is back",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62225",
+      "author": "kerry-berri",
+      "merged_at": "2026-12-29T05:05:17Z",
+      "base_ref": "main",
+      "cc_type": "test",
+      "cc_scope": "sqs",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 21,
+      "deletions": 8,
+      "changed_files": 2
+    },
+    {
+      "number": 62222,
+      "title": "refactor(ui): migrate final three Phase 1 dashboard forms onto form kit",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62222",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T04:48:51Z",
+      "base_ref": "main",
+      "cc_type": "refactor",
+      "cc_scope": "ui",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "admin_auth_ui",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 508,
+      "deletions": 102,
+      "changed_files": 12
+    },
+    {
+      "number": 62234,
+      "title": "fix(responses): backport #62206 to rc/1.117.0 to keep Azure Entra credentials out of the bridged Responses request body",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62234",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T04:47:49Z",
+      "base_ref": "rc/1.117.0",
+      "cc_type": "fix",
+      "cc_scope": "responses",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 135,
+      "deletions": 6,
+      "changed_files": 3
+    },
+    {
+      "number": 62102,
+      "title": "fix(cost-map): rolling model metadata audit (2026-12-28)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62102",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T04:20:23Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "cost-map",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 10,
+      "deletions": 4,
+      "changed_files": 3
+    },
+    {
+      "number": 62221,
+      "title": "fix(bedrock): floor maxTokens at 16 for every OpenAI GPT model on Converse",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62221",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T04:03:59Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "bedrock",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": "workspace",
+      "crates": [
+        "llms",
+        "model-catalog"
+      ],
+      "additions": 472,
+      "deletions": 16,
+      "changed_files": 11
+    },
+    {
+      "number": 62219,
+      "title": "perf(host-python): backport #62194 to rc/1.117.0 to shrink the runtime",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62219",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T03:56:18Z",
+      "base_ref": "rc/1.117.0",
+      "cc_type": "perf",
+      "cc_scope": "host-python",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "rust_perf",
+      "rust_tier": "workspace",
+      "crates": [
+        "host-python"
+      ],
+      "additions": 10,
+      "deletions": 2,
+      "changed_files": 1
+    },
+    {
+      "number": 62188,
+      "title": "feat(anthropic): prefer a saved Claude subscription over the deployment api key",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62188",
+      "author": "yassin-berriai",
+      "merged_at": "2026-12-29T03:54:32Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "anthropic",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 662,
+      "deletions": 16,
+      "changed_files": 6
+    },
+    {
+      "number": 62209,
+      "title": "fix(anthropic): keep retry-after and rate-limit reset headers on mapped 429 errors",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62209",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T03:50:18Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "anthropic",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 102,
+      "deletions": 4,
+      "changed_files": 2
+    },
+    {
+      "number": 58927,
+      "title": "fix(router): cool down only the failing Kubernetes pod, not its whole deployment",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/58927",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T03:46:53Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "router",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": "workspace",
+      "crates": [
+        "callbacks-prometheus",
+        "python-bridge",
+        "router-core"
+      ],
+      "additions": 2966,
+      "deletions": 275,
+      "changed_files": 28
+    },
+    {
+      "number": 59644,
+      "title": "fix(anthropic): drop unsupported output_config.effort under any drop_params, using a custom name's base_model",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59644",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T03:43:50Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "anthropic",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 927,
+      "deletions": 28,
+      "changed_files": 12
+    },
+    {
+      "number": 62194,
+      "title": "perf(host-python): share PyO3 delivery for pending futures",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62194",
+      "author": "yujonglee-berri",
+      "merged_at": "2026-12-29T03:43:04Z",
+      "base_ref": "main",
+      "cc_type": "perf",
+      "cc_scope": "host-python",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "rust_perf",
+      "rust_tier": "workspace",
+      "crates": [
+        "host-python"
+      ],
+      "additions": 10,
+      "deletions": 2,
+      "changed_files": 1
+    },
+    {
+      "number": 62206,
+      "title": "fix(responses): keep Azure Entra credentials out of the bridged Responses request body",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62206",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T03:40:14Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "responses",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 135,
+      "deletions": 6,
+      "changed_files": 3
+    },
+    {
+      "number": 62108,
+      "title": "test(e2e): run agent conversations on every new model before it reaches the cost map",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62108",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T02:47:00Z",
+      "base_ref": "main",
+      "cc_type": "test",
+      "cc_scope": "e2e",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 732,
+      "deletions": 12,
+      "changed_files": 10
+    },
+    {
+      "number": 62176,
+      "title": "feat(cost-map): add databricks zero data retention Claude Fable 5.1 and Claude Fable 5.2",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62176",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T02:37:33Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "cost-map",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 119,
+      "deletions": 1,
+      "changed_files": 3
+    },
+    {
+      "number": 62193,
+      "title": "fix(proxy): let admins connect their own Claude Code account",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62193",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T02:32:58Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "admin_auth_ui",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 84,
+      "deletions": 8,
+      "changed_files": 4
+    },
+    {
+      "number": 58693,
+      "title": "feat(otel): stamp allowlisted spend_logs_metadata keys on the v2 server span",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/58693",
+      "author": "yucheng-berri",
+      "merged_at": "2026-12-29T02:31:26Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "otel",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "guardrails_obs",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 1222,
+      "deletions": 13,
+      "changed_files": 13
+    },
+    {
+      "number": 62200,
+      "title": "docs(skills): add 5 flagship user-facing agent skills under .github/skills/",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62200",
+      "author": "alex-berriai",
+      "merged_at": "2026-12-29T02:30:14Z",
+      "base_ref": "main",
+      "cc_type": "docs",
+      "cc_scope": "skills",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 499,
+      "deletions": 0,
+      "changed_files": 5
+    },
+    {
+      "number": 62191,
+      "title": "feat(gradium): add speech-to-text support",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62191",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T02:10:47Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "gradium",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 1260,
+      "deletions": 45,
+      "changed_files": 14
+    },
+    {
+      "number": 62168,
+      "title": "fix(responses): backport #61733, #61855, #61861, #61851, #61971, #61978, and #62063 to rc/1.116.0",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62168",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T02:09:56Z",
+      "base_ref": "rc/1.116.0",
+      "cc_type": "fix",
+      "cc_scope": "responses",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 800,
+      "deletions": 22,
+      "changed_files": 9
+    },
+    {
+      "number": 45609,
+      "title": "feat(bedrock)!: bridge OpenAI model function tools with reasoning to native /responses instead of Converse",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/45609",
+      "author": "6matt",
+      "merged_at": "2026-12-29T02:09:11Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "bedrock",
+      "is_breaking": true,
+      "is_security": false,
+      "category": "security_breaking",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 2269,
+      "deletions": 126,
+      "changed_files": 20
+    },
+    {
+      "number": 62190,
+      "title": "test: backport #62113, #62114, #62166, and #62169 to rc/1.117.0",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62190",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T01:50:47Z",
+      "base_ref": "rc/1.117.0",
+      "cc_type": "test",
+      "cc_scope": "",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 59,
+      "deletions": 12,
+      "changed_files": 4
+    },
+    {
+      "number": 61946,
+      "title": "test(translation): cover every chat completions param on OpenAI with drop_params on and off",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/61946",
+      "author": "ryan-crabbe-berri",
+      "merged_at": "2026-12-29T01:47:40Z",
+      "base_ref": "main",
+      "cc_type": "test",
+      "cc_scope": "translation",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "tests_ci_chore",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 279,
+      "deletions": 0,
+      "changed_files": 4
+    },
+    {
+      "number": 58679,
+      "title": "feat(proxy): add no_log_mode so no-log can redact instead of skipping callbacks",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/58679",
+      "author": "yucheng-berri",
+      "merged_at": "2026-12-29T01:46:18Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": "bridge",
+      "crates": [],
+      "additions": 2991,
+      "deletions": 24,
+      "changed_files": 32
+    },
+    {
+      "number": 62156,
+      "title": "fix(proxy): respect a key's disabled callbacks on background response billing events",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62156",
+      "author": "yucheng-berri",
+      "merged_at": "2026-12-29T01:46:07Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "proxy",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 71,
+      "deletions": 13,
+      "changed_files": 3
+    },
+    {
+      "number": 61351,
+      "title": "fix(messages): bill a content policy fallback to Claude from Claude's own reply",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/61351",
+      "author": "yucheng-berri",
+      "merged_at": "2026-12-29T01:46:02Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "messages",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": "bridge",
+      "crates": [],
+      "additions": 279,
+      "deletions": 9,
+      "changed_files": 5
+    },
+    {
+      "number": 62192,
+      "title": "fix(rust-bridge): backport #62172 to rc/1.117.0 so PyInstaller apps start",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62192",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T01:44:35Z",
+      "base_ref": "rc/1.117.0",
+      "cc_type": "fix",
+      "cc_scope": "rust-bridge",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "rust_perf",
+      "rust_tier": "bridge",
+      "crates": [],
+      "additions": 16,
+      "deletions": 1,
+      "changed_files": 3
+    },
+    {
+      "number": 62172,
+      "title": "fix(rust-bridge): add an import statement for the native runtime so PyInstaller apps start",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62172",
+      "author": "yuneng-berri",
+      "merged_at": "2026-12-29T01:36:39Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "rust-bridge",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "rust_perf",
+      "rust_tier": "bridge",
+      "crates": [],
+      "additions": 16,
+      "deletions": 1,
+      "changed_files": 3
+    },
+    {
+      "number": 62161,
+      "title": "fix(responses): replay every thinking block on client tool call turns (lts/1.108.x backport of #60872)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/62161",
+      "author": "devin-ai-integration",
+      "merged_at": "2026-12-29T01:34:33Z",
+      "base_ref": "lts/1.108.x",
+      "cc_type": "fix",
+      "cc_scope": "responses",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "core_gateway",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 111,
+      "deletions": 29,
+      "changed_files": 2
+    },
+    {
+      "number": 47694,
+      "title": "fix(proxy)!: send the mapped Azure AI Search index name on the azure_ai passthrough",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/47694",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T01:28:57Z",
+      "base_ref": "main",
+      "cc_type": "fix",
+      "cc_scope": "proxy",
+      "is_breaking": true,
+      "is_security": false,
+      "category": "security_breaking",
+      "rust_tier": null,
+      "crates": [],
+      "additions": 264,
+      "deletions": 13,
+      "changed_files": 3
+    },
+    {
+      "number": 59578,
+      "title": "feat(model-catalog): read bedrock_converse_min_max_tokens so cost map rows that set it pass the guard",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59578",
+      "author": "mateo-berri",
+      "merged_at": "2026-12-29T01:27:30Z",
+      "base_ref": "main",
+      "cc_type": "feat",
+      "cc_scope": "model-catalog",
+      "is_breaking": false,
+      "is_security": false,
+      "category": "providers_models",
+      "rust_tier": "workspace",
+      "crates": [
+        "model-catalog"
+      ],
+      "additions": 3,
+      "deletions": 0,
+      "changed_files": 1
+    }
+  ],
+  "breaking_changes": [
+    {
+      "number": 45609,
+      "title": "feat(bedrock)!: bridge OpenAI model function tools with reasoning to native /responses instead of Converse",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/45609",
+      "base_ref": "main",
+      "source": "pr"
+    },
+    {
+      "number": 47694,
+      "title": "fix(proxy)!: send the mapped Azure AI Search index name on the azure_ai passthrough",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/47694",
+      "base_ref": "main",
+      "source": "pr"
+    },
+    {
+      "number": 58581,
+      "title": "fix(terraform)!: send explicit zero limits and support clear_fields on litellm_team (#58581)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/58581",
+      "base_ref": "v1.116.0",
+      "source": "release:v1.116.0"
+    },
+    {
+      "number": 58604,
+      "title": "fix(accounting)!: use the spend queues for ordinary requests unless use_spend_logs_ledger is true (#58604)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/58604",
+      "base_ref": "v1.116.0",
+      "source": "release:v1.116.0"
+    },
+    {
+      "number": 58719,
+      "title": "refactor(mcp)!: remove public_mcp_hub_strict_whitelist legacy hub mode (#58719)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/58719",
+      "base_ref": "v1.116.0",
+      "source": "release:v1.116.0"
+    },
+    {
+      "number": 58361,
+      "title": "refactor!: remove the retired OpenAI and Azure Assistants API (#58361)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/58361",
+      "base_ref": "v1.116.0",
+      "source": "release:v1.116.0"
+    },
+    {
+      "number": 59218,
+      "title": "refactor(logging)!: remove the supabase logging integration (#59218)",
+      "summary_zh": "",
+      "url": "https://github.com/BerriAI/litellm/pull/59218",
+      "base_ref": "v1.116.0",
+      "source": "release:v1.116.0"
+    }
+  ],
+  "security_items": [],
+  "community": {
+    "issues_created": 23,
+    "issues_updated": 51,
+    "issues_closed": 15,
+    "issues_closed_completed": 12,
+    "issues_closed_not_planned": 3,
+    "issues_active_commented": 35,
+    "issues_substantive_discussions": 28,
+    "issue_comments_in_window": 47,
+    "issue_breakdown": {
+      "by_kind": {
+        "bug": 15,
+        "feature": 8,
+        "regression": 0,
+        "other": 0
+      },
+      "by_priority": {
+        "p1": 2,
+        "p2": 9,
+        "p3": 8
+      },
+      "by_domain": {
+        "llm-translation": 6,
+        "platform": 3,
+        "spend-budgets": 2,
+        "non-chat-apis": 2,
+        "rust": 2,
+        "observability": 2,
+        "mcp-gateway": 1,
+        "auth": 1
+      },
+      "by_provider": {
+        "bedrock": 2,
+        "vllm": 1,
+        "anthropic": 1
+      }
+    },
+    "community_pulse_zh": "本统计窗口内社区共新建 Issue 23 个、关闭 15 个（已完成 12 / 未计划 3），共产生 47 条人工评论，过滤模板化合入通知后沉淀出 28 个实质讨论线程。新建议题主要集中在 llm-translation（6）、platform（3）、spend-budgets（2）、non-chat-apis（2）。讨论最活跃的议题包括 #62268（+3 评/3 人）；#62343（+3 评/2 人）；#62018（+2 评/2 人）。GitHub Discussions 共有 12 个活跃主题。",
+    "active_issue_discussions": [
+      {
+        "number": 62268,
+        "title": "[Feature]: Return cache entry age on cache hits (cache_age hidden param + x-litellm-cache-age header)",
+        "url": "https://github.com/BerriAI/litellm/issues/62268",
+        "state": "open",
+        "state_reason": null,
+        "priority": "p3",
+        "labels": [
+          "enhancement",
+          "priority:p3",
+          "lift:small",
+          "domain:platform"
+        ],
+        "domain": "platform",
+        "provider": "",
+        "author": "KeerthikumarSampathkumar",
+        "created_at": "2026-12-29T07:06:12Z",
+        "updated_at": "2026-12-29T09:23:01Z",
+        "comments_in_window": 3,
+        "substantive_comments_in_window": 3,
+        "total_comments": 3,
+        "reactions": 1,
+        "participants": [
+          "KeerthikumarSampathkumar",
+          "Riyanshverma",
+          "alex09x"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": false,
+        "is_perf_or_regression": false,
+        "latest_comment_author": "KeerthikumarSampathkumar",
+        "latest_comment_at": "2026-12-29T08:58:00Z",
+        "latest_comment_excerpt": "@Riyanshverma Sounds good, go ahead. I'm happy to review the PR and test it against the proxy. @alex09x Agreed, the age should come from when the entry was first written, not when it was copied locally. That should fall…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62343,
+        "title": "[Bug]: Bedrock AgentCore search drops filters, search_domain_filter, and userLocation",
+        "url": "https://github.com/BerriAI/litellm/issues/62343",
+        "state": "open",
+        "state_reason": null,
+        "priority": "p2",
+        "labels": [
+          "provider:bedrock",
+          "priority:p2",
+          "lift:small",
+          "domain:non-chat-apis"
+        ],
+        "domain": "non-chat-apis",
+        "provider": "bedrock",
+        "author": "emerzon",
+        "created_at": "2026-12-29T16:45:12Z",
+        "updated_at": "2026-12-29T21:23:08Z",
+        "comments_in_window": 3,
+        "substantive_comments_in_window": 3,
+        "total_comments": 3,
+        "reactions": 0,
+        "participants": [
+          "emerzon",
+          "kenneth-berri"
+        ],
+        "has_maintainer_reply": true,
+        "is_rust_related": false,
+        "is_perf_or_regression": false,
+        "latest_comment_author": "emerzon",
+        "latest_comment_at": "2026-12-29T17:29:59Z",
+        "latest_comment_excerpt": "I upgraded the dev Gateway to web-search connector 1.3.1 in eu-west-1 and re-ran the checks (gateway ID and credentials redacted). On tools/list, connector 1.3.1 now advertises userLocation (country as an ISO 3166-1 alp…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62018,
+        "title": "/v1/messages: client-sent `thinking.budget_tokens` is never clamped, so strict Anthropic-compatible upstreams 400 (and Claude Code then drops to non-streaming)",
+        "url": "https://github.com/BerriAI/litellm/issues/62018",
+        "state": "open",
+        "state_reason": null,
+        "priority": "p2",
+        "labels": [
+          "claude code",
+          "domain:llm-translation",
+          "provider:anthropic",
+          "priority:p2",
+          "lift:small"
+        ],
+        "domain": "llm-translation",
+        "provider": "anthropic",
+        "author": "omni326",
+        "created_at": "2026-12-28T04:12:53Z",
+        "updated_at": "2026-12-29T13:43:14Z",
+        "comments_in_window": 2,
+        "substantive_comments_in_window": 2,
+        "total_comments": 3,
+        "reactions": 0,
+        "participants": [
+          "DaxtonGettysburg",
+          "omni326"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": false,
+        "is_perf_or_regression": false,
+        "latest_comment_author": "DaxtonGettysburg",
+        "latest_comment_at": "2026-12-29T13:43:14Z",
+        "latest_comment_excerpt": "If your main bottleneck is Claude Code burning through credits on long multi-file loops, make sure whatever gateway you use passes native cache_control blocks untouched (1/10th read cost). We open-sourced a 0-dependency…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62216,
+        "title": "[Bug]: Bedrock Invoke and Converse drop the task-budgets-2026-03-13 beta, so output_config.task_budget returns 400",
+        "url": "https://github.com/BerriAI/litellm/issues/62216",
+        "state": "closed",
+        "state_reason": "COMPLETED",
+        "priority": "p2",
+        "labels": [
+          "domain:llm-translation",
+          "provider:bedrock",
+          "priority:p2",
+          "lift:small"
+        ],
+        "domain": "llm-translation",
+        "provider": "bedrock",
+        "author": "emerzon",
+        "created_at": "2026-12-29T03:40:46Z",
+        "updated_at": "2026-12-29T22:02:21Z",
+        "comments_in_window": 3,
+        "substantive_comments_in_window": 2,
+        "total_comments": 3,
+        "reactions": 0,
+        "participants": [
+          "emerzon",
+          "rishcx"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": false,
+        "is_perf_or_regression": false,
+        "latest_comment_author": "emerzon",
+        "latest_comment_at": "2026-12-29T15:04:38Z",
+        "latest_comment_excerpt": "I corrected the description. The /v1/messages failures were on Bedrock Invoke, not Converse: the model in our config has no converse/ prefix, so /v1/messages goes to Invoke. The fix therefore needs task-budgets-2026-03-…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62290,
+        "title": "[Bug]: OpenTelemetry spans never set gen_ai.response.cached, and gen_ai.request.model gains a provider prefix only on cache hits",
+        "url": "https://github.com/BerriAI/litellm/issues/62290",
+        "state": "closed",
+        "state_reason": "COMPLETED",
+        "priority": "p2",
+        "labels": [
+          "bug",
+          "priority:p2",
+          "lift:small",
+          "domain:observability"
+        ],
+        "domain": "observability",
+        "provider": "",
+        "author": "KeerthikumarSampathkumar",
+        "created_at": "2026-12-29T09:59:59Z",
+        "updated_at": "2026-12-29T19:05:23Z",
+        "comments_in_window": 3,
+        "substantive_comments_in_window": 2,
+        "total_comments": 3,
+        "reactions": 0,
+        "participants": [
+          "KeerthikumarSampathkumar",
+          "yuchengpersonal"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": false,
+        "is_perf_or_regression": false,
+        "latest_comment_author": "KeerthikumarSampathkumar",
+        "latest_comment_at": "2026-12-29T11:11:49Z",
+        "latest_comment_excerpt": "@yuchengpersonal Thanks for the quick fix! I read through it: setting gen_ai.response.cached only on hits in both emitters matches the convention, and preferring the model group for gen_ai.request.model lines the v1 log…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62360,
+        "title": "[Bug]: Opening the Usage page can use 10+ GB of memory when there are many distinct request tags",
+        "url": "https://github.com/BerriAI/litellm/issues/62360",
+        "state": "open",
+        "state_reason": null,
+        "priority": "p1",
+        "labels": [
+          "priority:p1",
+          "lift:medium",
+          "domain:spend-budgets"
+        ],
+        "domain": "spend-budgets",
+        "provider": "",
+        "author": "bspeagle",
+        "created_at": "2026-12-29T17:49:16Z",
+        "updated_at": "2026-12-29T20:34:06Z",
+        "comments_in_window": 1,
+        "substantive_comments_in_window": 1,
+        "total_comments": 2,
+        "reactions": 0,
+        "participants": [
+          "omar-ashraf-eg"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": false,
+        "is_perf_or_regression": true,
+        "latest_comment_author": "omar-ashraf-eg",
+        "latest_comment_at": "2026-12-29T20:34:06Z",
+        "latest_comment_excerpt": "Thanks for measuring this. We hit what looks like the same cause on 1.114.2: some apps sent a unique ID as a tag on every request, and Tag Usage returned HTTP 500 for the year to date. Moving those ID rows to an archive…",
+        "summary_zh": ""
+      },
+      {
+        "number": 33967,
+        "title": "[Bug]: custom_openai handler does not forward prompt_tokens_details to client response",
+        "url": "https://github.com/BerriAI/litellm/issues/33967",
+        "state": "open",
+        "state_reason": null,
+        "priority": "",
+        "labels": [],
+        "domain": "",
+        "provider": "",
+        "author": "ihannsen",
+        "created_at": "2026-07-20T13:00:41Z",
+        "updated_at": "2026-12-29T17:14:52Z",
+        "comments_in_window": 1,
+        "substantive_comments_in_window": 1,
+        "total_comments": 5,
+        "reactions": 1,
+        "participants": [
+          "kenneth-berri"
+        ],
+        "has_maintainer_reply": true,
+        "is_rust_related": false,
+        "is_perf_or_regression": false,
+        "latest_comment_author": "kenneth-berri",
+        "latest_comment_at": "2026-12-29T17:13:38Z",
+        "latest_comment_excerpt": "@rembomy thanks for writing this up so carefully, the split by route made it quick to check. I ran both against a real Ollama 0.40.26 server (qwen2.5:0.5b, default settings), on the 1.115.1 wheel from PyPI and on curren…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62262,
+        "title": "[Bug]: Memory leak in rust_bridge/host/model_capabilities.py: _capabilities LRU cache pins every historical litellm.model_cost dict via _Held(model_cost)",
+        "url": "https://github.com/BerriAI/litellm/issues/62262",
+        "state": "closed",
+        "state_reason": "COMPLETED",
+        "priority": "p1",
+        "labels": [
+          "bug",
+          "priority:p1",
+          "lift:small",
+          "domain:rust"
+        ],
+        "domain": "rust",
+        "provider": "",
+        "author": "ProjectBetelgeuse",
+        "created_at": "2026-12-29T06:38:15Z",
+        "updated_at": "2026-12-29T18:09:57Z",
+        "comments_in_window": 2,
+        "substantive_comments_in_window": 1,
+        "total_comments": 2,
+        "reactions": 0,
+        "participants": [
+          "Kunal-sharma24"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": true,
+        "is_perf_or_regression": true,
+        "latest_comment_author": "Kunal-sharma24",
+        "latest_comment_at": "2026-12-29T08:07:33Z",
+        "latest_comment_excerpt": "@ProjectBetelgeuse Plan: key the cache on the model-cost version, add a regression test with the local_model_cost_map fixture, run make check-light, and prove the RSS drop. 1 Root cause: _capabilities's @lru_cache(maxsi…",
+        "summary_zh": ""
+      },
+      {
+        "number": 47481,
+        "title": "[Bug]: aiohttp transport hangs 40-137 s on a stopped upstream: stale DNS cache, and request_timeout replaces the 5 s connect timeout",
+        "url": "https://github.com/BerriAI/litellm/issues/47481",
+        "state": "open",
+        "state_reason": null,
+        "priority": "p2",
+        "labels": [
+          "priority:p2",
+          "domain:platform"
+        ],
+        "domain": "platform",
+        "provider": "",
+        "author": "tc3oliver",
+        "created_at": "2026-10-20T04:01:59Z",
+        "updated_at": "2026-12-29T14:41:30Z",
+        "comments_in_window": 1,
+        "substantive_comments_in_window": 1,
+        "total_comments": 3,
+        "reactions": 0,
+        "participants": [
+          "jaaacki"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": false,
+        "is_perf_or_regression": true,
+        "latest_comment_author": "jaaacki",
+        "latest_comment_at": "2026-12-29T14:41:30Z",
+        "latest_comment_excerpt": "Another path with the same problem, not covered by #47483: configured pass_through_endpoints. pass_through_request resolves one number (600 s by default) and uses the cached handler's .client directly, not AsyncHTTPHand…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62037,
+        "title": "fix: guard .isdigit() with .isascii() before int() conversion to avoid ValueError on Unicode superscripts",
+        "url": "https://github.com/BerriAI/litellm/issues/62037",
+        "state": "open",
+        "state_reason": null,
+        "priority": "p2",
+        "labels": [
+          "bug",
+          "priority:p2",
+          "lift:small",
+          "domain:platform"
+        ],
+        "domain": "platform",
+        "provider": "",
+        "author": "zivenger",
+        "created_at": "2026-12-28T09:49:21Z",
+        "updated_at": "2026-12-29T06:39:04Z",
+        "comments_in_window": 1,
+        "substantive_comments_in_window": 1,
+        "total_comments": 3,
+        "reactions": 0,
+        "participants": [
+          "zivenger"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": false,
+        "is_perf_or_regression": false,
+        "latest_comment_author": "zivenger",
+        "latest_comment_at": "2026-12-29T06:39:04Z",
+        "latest_comment_excerpt": "Thanks for merging #62084 and fixing the crash on prompt_version! Appreciate the quick turnaround.",
+        "summary_zh": ""
+      },
+      {
+        "number": 62019,
+        "title": "[Bug]: Anthropic tool_result changes shape with string vs one-part list tool content, breaking prompt cache prefix",
+        "url": "https://github.com/BerriAI/litellm/issues/62019",
+        "state": "open",
+        "state_reason": null,
+        "priority": "p2",
+        "labels": [
+          "domain:llm-translation",
+          "provider:anthropic",
+          "priority:p2",
+          "lift:small"
+        ],
+        "domain": "llm-translation",
+        "provider": "anthropic",
+        "author": "jsvisa",
+        "created_at": "2026-12-28T04:58:05Z",
+        "updated_at": "2026-12-29T17:49:31Z",
+        "comments_in_window": 1,
+        "substantive_comments_in_window": 1,
+        "total_comments": 2,
+        "reactions": 0,
+        "participants": [
+          "DaxtonGettysburg"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": false,
+        "is_perf_or_regression": false,
+        "latest_comment_author": "DaxtonGettysburg",
+        "latest_comment_at": "2026-12-29T17:49:31Z",
+        "latest_comment_excerpt": "One practical fix if you're hitting 429s or high token burn in Cursor / Cline / Roo Code / Claude Code: route heavy context loops through a zero-injection relay that preserves native Prompt Caching (cache_read_input_tok…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62379,
+        "title": "[Bug]: Rust callbacks-budgets deletes local in-memory spend counters on Redis errors, causing sequential and concurrent max_budget bypass during Redis outages",
+        "url": "https://github.com/BerriAI/litellm/issues/62379",
+        "state": "open",
+        "state_reason": null,
+        "priority": "p2",
+        "labels": [
+          "bug",
+          "priority:p2",
+          "lift:medium",
+          "domain:rust"
+        ],
+        "domain": "rust",
+        "provider": "",
+        "author": "SaiStyles",
+        "created_at": "2026-12-29T19:25:53Z",
+        "updated_at": "2026-12-29T21:22:59Z",
+        "comments_in_window": 1,
+        "substantive_comments_in_window": 1,
+        "total_comments": 1,
+        "reactions": 0,
+        "participants": [
+          "ankit373"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": true,
+        "is_perf_or_regression": true,
+        "latest_comment_author": "ankit373",
+        "latest_comment_at": "2026-12-29T20:29:14Z",
+        "latest_comment_excerpt": "can confirm this on main. charge_group, the post-call pipeline and apply in charge.rs all call invalidate when the redis write fails, and that drops this pod's memory copy along with redis, so the pre-call check has not…",
+        "summary_zh": ""
+      },
+      {
+        "number": 44555,
+        "title": "[Feature]: Add support to set budget based on monthly token usage per team/tenant",
+        "url": "https://github.com/BerriAI/litellm/issues/44555",
+        "state": "open",
+        "state_reason": null,
+        "priority": "p3",
+        "labels": [
+          "enhancement",
+          "priority:p3",
+          "Cost & Budgeting",
+          "domain:spend-budgets"
+        ],
+        "domain": "spend-budgets",
+        "provider": "",
+        "author": "AayushSameerShah",
+        "created_at": "2026-10-05T07:53:26Z",
+        "updated_at": "2026-12-29T14:24:53Z",
+        "comments_in_window": 1,
+        "substantive_comments_in_window": 1,
+        "total_comments": 7,
+        "reactions": 0,
+        "participants": [
+          "Neomundi-Labs"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": false,
+        "is_perf_or_regression": false,
+        "latest_comment_author": "Neomundi-Labs",
+        "latest_comment_at": "2026-12-29T14:24:53Z",
+        "latest_comment_excerpt": "One boundary worth specifying for #45970 is a late usage report across the monthly reset. A team admits an attempt at 23:59:59 UTC, the provider finishes after midnight and two proxy instances receive the same completio…",
+        "summary_zh": ""
+      },
+      {
+        "number": 57795,
+        "title": "[Feature]: Expose whether a streamed call's logged cost used the provider's final usage",
+        "url": "https://github.com/BerriAI/litellm/issues/57795",
+        "state": "open",
+        "state_reason": null,
+        "priority": "p3",
+        "labels": [
+          "priority:p3",
+          "domain:spend-budgets"
+        ],
+        "domain": "spend-budgets",
+        "provider": "",
+        "author": "kylepholloway",
+        "created_at": "2026-12-10T16:48:52Z",
+        "updated_at": "2026-12-29T14:32:24Z",
+        "comments_in_window": 1,
+        "substantive_comments_in_window": 1,
+        "total_comments": 4,
+        "reactions": 0,
+        "participants": [
+          "Neomundi-Labs"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": false,
+        "is_perf_or_regression": false,
+        "latest_comment_author": "Neomundi-Labs",
+        "latest_comment_at": "2026-12-29T14:32:24Z",
+        "latest_comment_excerpt": "I exercised the callback-consumer side with two synthetic attempts of one operation. Attempt A disconnects and has an estimated 16 tokens / $0.0016; retry B has provider-final 16 tokens / $0.0016. With an attempt ID and…",
+        "summary_zh": ""
+      },
+      {
+        "number": 41499,
+        "title": "[Feature]: Make model_map_information in SpendLogs metadata optional — it is ~65% of every row",
+        "url": "https://github.com/BerriAI/litellm/issues/41499",
+        "state": "open",
+        "state_reason": null,
+        "priority": "p3",
+        "labels": [
+          "priority:p3",
+          "domain:spend-budgets"
+        ],
+        "domain": "spend-budgets",
+        "provider": "",
+        "author": "vlobachev",
+        "created_at": "2026-09-16T22:18:46Z",
+        "updated_at": "2026-12-29T10:01:13Z",
+        "comments_in_window": 1,
+        "substantive_comments_in_window": 1,
+        "total_comments": 2,
+        "reactions": 1,
+        "participants": [
+          "doco11"
+        ],
+        "has_maintainer_reply": false,
+        "is_rust_related": false,
+        "is_perf_or_regression": false,
+        "latest_comment_author": "doco11",
+        "latest_comment_at": "2026-12-29T10:01:13Z",
+        "latest_comment_excerpt": "We see the same on v1.108.33 with self-hosted models (hosted_vllm, custom pricing). model_map_information averages 8.4 KB of JSON per row, and 181 of the 187 keys in model_map_value are null. Without the nulls it would…",
+        "summary_zh": ""
+      }
+    ],
+    "new_notable_issues": [
+      {
+        "number": 62360,
+        "title": "[Bug]: Opening the Usage page can use 10+ GB of memory when there are many distinct request tags",
+        "url": "https://github.com/BerriAI/litellm/issues/62360",
+        "state": "open",
+        "priority": "p1",
+        "kind": "bug",
+        "domain": "spend-budgets",
+        "provider": "",
+        "labels": [
+          "priority:p1",
+          "lift:medium",
+          "domain:spend-budgets"
+        ],
+        "author": "bspeagle",
+        "created_at": "2026-12-29T17:49:16Z",
+        "comments": 2,
+        "is_rust_related": false,
+        "summary_zh": ""
+      },
+      {
+        "number": 62379,
+        "title": "[Bug]: Rust callbacks-budgets deletes local in-memory spend counters on Redis errors, causing sequential and concurrent max_budget bypass during Redis outages",
+        "url": "https://github.com/BerriAI/litellm/issues/62379",
+        "state": "open",
+        "priority": "p2",
+        "kind": "bug",
+        "domain": "rust",
+        "provider": "",
+        "labels": [
+          "bug",
+          "priority:p2",
+          "lift:medium",
+          "domain:rust"
+        ],
+        "author": "SaiStyles",
+        "created_at": "2026-12-29T19:25:53Z",
+        "comments": 1,
+        "is_rust_related": true,
+        "summary_zh": ""
+      },
+      {
+        "number": 62375,
+        "title": "[Bug]: Helm renders metrics Service names longer than 63 characters",
+        "url": "https://github.com/BerriAI/litellm/issues/62375",
+        "state": "open",
+        "priority": "p2",
+        "kind": "bug",
+        "domain": "platform",
+        "provider": "",
+        "labels": [
+          "priority:p2",
+          "lift:small",
+          "domain:platform"
+        ],
+        "author": "Richyyyyyyyyy",
+        "created_at": "2026-12-29T19:02:34Z",
+        "comments": 0,
+        "is_rust_related": false,
+        "summary_zh": ""
+      },
+      {
+        "number": 62343,
+        "title": "[Bug]: Bedrock AgentCore search drops filters, search_domain_filter, and userLocation",
+        "url": "https://github.com/BerriAI/litellm/issues/62343",
+        "state": "open",
+        "priority": "p2",
+        "kind": "bug",
+        "domain": "non-chat-apis",
+        "provider": "bedrock",
+        "labels": [
+          "provider:bedrock",
+          "priority:p2",
+          "lift:small",
+          "domain:non-chat-apis"
+        ],
+        "author": "emerzon",
+        "created_at": "2026-12-29T16:45:12Z",
+        "comments": 3,
+        "is_rust_related": false,
+        "summary_zh": ""
+      },
+      {
+        "number": 62218,
+        "title": "[Bug]: vLLM pass-through authentication fails on 1.108 LTS – Backport request for #46861",
+        "url": "https://github.com/BerriAI/litellm/issues/62218",
+        "state": "open",
+        "priority": "p2",
+        "kind": "bug",
+        "domain": "llm-translation",
+        "provider": "vllm",
+        "labels": [
+          "bug",
+          "domain:llm-translation",
+          "provider:vllm",
+          "priority:p2",
+          "lift:small"
+        ],
+        "author": "mingregister",
+        "created_at": "2026-12-29T03:47:02Z",
+        "comments": 1,
+        "is_rust_related": false,
+        "summary_zh": ""
+      },
+      {
+        "number": 62363,
+        "title": "[Bug]: stream_chunk_builder leaks previous arguments, custom input, and provider_specific_fields when a tool call index is reused",
+        "url": "https://github.com/BerriAI/litellm/issues/62363",
+        "state": "open",
+        "priority": "p2",
+        "kind": "bug",
+        "domain": "llm-translation",
+        "provider": "",
+        "labels": [
+          "domain:llm-translation",
+          "priority:p2",
+          "lift:small"
+        ],
+        "author": "Siddharthaaa21",
+        "created_at": "2026-12-29T17:59:34Z",
+        "comments": 0,
+        "is_rust_related": false,
+        "summary_zh": ""
+      },
+      {
+        "number": 62268,
+        "title": "[Feature]: Return cache entry age on cache hits (cache_age hidden param + x-litellm-cache-age header)",
+        "url": "https://github.com/BerriAI/litellm/issues/62268",
+        "state": "open",
+        "priority": "p3",
+        "kind": "feature",
+        "domain": "platform",
+        "provider": "",
+        "labels": [
+          "enhancement",
+          "priority:p3",
+          "lift:small",
+          "domain:platform"
+        ],
+        "author": "KeerthikumarSampathkumar",
+        "created_at": "2026-12-29T07:06:12Z",
+        "comments": 3,
+        "is_rust_related": false,
+        "summary_zh": ""
+      },
+      {
+        "number": 62323,
+        "title": "[Feature]: Optional authentication and admin-only access for public endpoints and API docs",
+        "url": "https://github.com/BerriAI/litellm/issues/62323",
+        "state": "open",
+        "priority": "p3",
+        "kind": "feature",
+        "domain": "auth",
+        "provider": "",
+        "labels": [
+          "enhancement",
+          "priority:p3",
+          "lift:medium",
+          "domain:auth"
+        ],
+        "author": "pp-tkhait",
+        "created_at": "2026-12-29T14:29:57Z",
+        "comments": 1,
+        "is_rust_related": false,
+        "summary_zh": ""
+      },
+      {
+        "number": 62395,
+        "title": "[Feature]: Session total spend for any session, not only auto-routed ones",
+        "url": "https://github.com/BerriAI/litellm/issues/62395",
+        "state": "open",
+        "priority": "p3",
+        "kind": "feature",
+        "domain": "spend-budgets",
+        "provider": "",
+        "labels": [
+          "enhancement",
+          "claude code",
+          "priority:p3",
+          "lift:medium",
+          "domain:spend-budgets"
+        ],
+        "author": "md2k",
+        "created_at": "2026-12-29T20:31:17Z",
+        "comments": 0,
+        "is_rust_related": false,
+        "summary_zh": ""
+      },
+      {
+        "number": 62283,
+        "title": "[Feature] Declarative per-deployment JSON/multipart request encoding for image edits",
+        "url": "https://github.com/BerriAI/litellm/issues/62283",
+        "state": "open",
+        "priority": "p3",
+        "kind": "feature",
+        "domain": "non-chat-apis",
+        "provider": "",
+        "labels": [
+          "priority:p3",
+          "lift:medium",
+          "domain:non-chat-apis"
+        ],
+        "author": "xiaoshitou1997",
+        "created_at": "2026-12-29T08:51:51Z",
+        "comments": 1,
+        "is_rust_related": false,
+        "summary_zh": ""
+      }
+    ],
+    "resolved_issues": [
+      {
+        "number": 62096,
+        "title": "[Bug]: Chat-to-Responses bridge forwards azure_ad_token in extra_body to Azure /openai/responses after #62046",
+        "url": "https://github.com/BerriAI/litellm/issues/62096",
+        "state_reason": "COMPLETED",
+        "priority": "p0",
+        "domain": "llm-translation",
+        "labels": [
+          "regression",
+          "domain:llm-translation",
+          "provider:azure",
+          "priority:p0",
+          "lift:small"
+        ],
+        "created_at": "2026-12-28T18:33:39Z",
+        "closed_at": "2026-12-29T03:40:15Z",
+        "total_comments": 1,
+        "resolved_by": "Varshith-Kali",
+        "resolution_excerpt": "I am working on this. I reproduced the leak in the bridge merge: remaining_extra_body is merged without the reserved-param filter that existing_extra_body gets, and neither source strips Azure auth k…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62262,
+        "title": "[Bug]: Memory leak in rust_bridge/host/model_capabilities.py: _capabilities LRU cache pins every historical litellm.model_cost dict via _Held(model_cost)",
+        "url": "https://github.com/BerriAI/litellm/issues/62262",
+        "state_reason": "COMPLETED",
+        "priority": "p1",
+        "domain": "rust",
+        "labels": [
+          "bug",
+          "priority:p1",
+          "lift:small",
+          "domain:rust"
+        ],
+        "created_at": "2026-12-29T06:38:15Z",
+        "closed_at": "2026-12-29T18:09:38Z",
+        "total_comments": 2,
+        "resolved_by": "kenneth-berri",
+        "resolution_excerpt": "Hi @ProjectBetelgeuse, the fix is merged. Thanks for reporting this! I'd love to hear how you're using LiteLLM and what we could make better for you. If you're up for it, book a 30-minute chat with m…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62216,
+        "title": "[Bug]: Bedrock Invoke and Converse drop the task-budgets-2026-03-13 beta, so output_config.task_budget returns 400",
+        "url": "https://github.com/BerriAI/litellm/issues/62216",
+        "state_reason": "COMPLETED",
+        "priority": "p2",
+        "domain": "llm-translation",
+        "labels": [
+          "domain:llm-translation",
+          "provider:bedrock",
+          "priority:p2",
+          "lift:small"
+        ],
+        "created_at": "2026-12-29T03:40:46Z",
+        "closed_at": "2026-12-29T22:01:55Z",
+        "total_comments": 3,
+        "resolved_by": "kenneth-berri",
+        "resolution_excerpt": "Hi @emerzon, the fix is merged. Thanks for reporting this! I'd love to hear how you're using LiteLLM and what we could make better for you. If you're up for it, book a 30-minute chat with me, or conn…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62290,
+        "title": "[Bug]: OpenTelemetry spans never set gen_ai.response.cached, and gen_ai.request.model gains a provider prefix only on cache hits",
+        "url": "https://github.com/BerriAI/litellm/issues/62290",
+        "state_reason": "COMPLETED",
+        "priority": "p2",
+        "domain": "observability",
+        "labels": [
+          "bug",
+          "priority:p2",
+          "lift:small",
+          "domain:observability"
+        ],
+        "created_at": "2026-12-29T09:59:59Z",
+        "closed_at": "2026-12-29T19:04:30Z",
+        "total_comments": 3,
+        "resolved_by": "kenneth-berri",
+        "resolution_excerpt": "Hi @KeerthikumarSampathkumar, the fix is merged. Thanks for reporting this! I'd love to hear how you're using LiteLLM and what we could make better for you. If you're up for it, book a 30-minute chat…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62295,
+        "title": "[Bug]: MCP tool calls in flight lose their response on SIGTERM",
+        "url": "https://github.com/BerriAI/litellm/issues/62295",
+        "state_reason": "COMPLETED",
+        "priority": "p2",
+        "domain": "mcp-gateway",
+        "labels": [
+          "priority:p2",
+          "lift:small",
+          "domain:mcp-gateway"
+        ],
+        "created_at": "2026-12-29T10:07:28Z",
+        "closed_at": "2026-12-29T23:17:10Z",
+        "total_comments": 2,
+        "resolved_by": "kenneth-berri",
+        "resolution_excerpt": "Hi @juancarlosm, the fix is merged. Thanks for reporting this! I'd love to hear how you're using LiteLLM and what we could make better for you. If you're up for it, book a 30-minute chat with me, or…",
+        "summary_zh": ""
+      },
+      {
+        "number": 59635,
+        "title": "[Bug]: Anthropic output_config.effort ignores drop_params on the call or deployment",
+        "url": "https://github.com/BerriAI/litellm/issues/59635",
+        "state_reason": "COMPLETED",
+        "priority": "p2",
+        "domain": "llm-translation",
+        "labels": [
+          "domain:llm-translation",
+          "provider:anthropic",
+          "priority:p2"
+        ],
+        "created_at": "2026-12-18T06:49:18Z",
+        "closed_at": "2026-12-29T03:43:52Z",
+        "total_comments": 2,
+        "resolved_by": "mateo-berri",
+        "resolution_excerpt": "Hi @eve-ethan, the fix is merged. Thanks for reporting this and for the test in #59636, which now runs in main with its skip removed",
+        "summary_zh": ""
+      },
+      {
+        "number": 62124,
+        "title": "[Bug]: LLM-as-a-Judge guardrail configuration cannot be edited in Admin UI",
+        "url": "https://github.com/BerriAI/litellm/issues/62124",
+        "state_reason": "COMPLETED",
+        "priority": "p2",
+        "domain": "ui",
+        "labels": [
+          "bug",
+          "domain:ui",
+          "priority:p2",
+          "lift:small"
+        ],
+        "created_at": "2026-12-28T21:17:06Z",
+        "closed_at": "2026-12-29T20:45:59Z",
+        "total_comments": 1,
+        "resolved_by": "kenneth-berri",
+        "resolution_excerpt": "Hi @johnsedaze, the fix is merged. Thanks for reporting this! I'd love to hear how you're using LiteLLM and what we could make better for you. If you're up for it, book a 30-minute chat with me, or c…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62267,
+        "title": "[Bug]: Control plane backend registers /v1/messages with gateway.enabled=false",
+        "url": "https://github.com/BerriAI/litellm/issues/62267",
+        "state_reason": "COMPLETED",
+        "priority": "p2",
+        "domain": "platform",
+        "labels": [
+          "bug",
+          "priority:p2",
+          "lift:small",
+          "domain:platform"
+        ],
+        "created_at": "2026-12-29T07:05:06Z",
+        "closed_at": "2026-12-29T18:18:00Z",
+        "total_comments": 1,
+        "resolved_by": "kenneth-berri",
+        "resolution_excerpt": "Hi @oldthreefeng, the fix is merged. Thanks for reporting this! I'd love to hear how you're using LiteLLM and what we could make better for you. If you're up for it, book a 30-minute chat with me, or…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62339,
+        "title": "[Bug]: /mcp-rest/tools/call returns 500 when arguments is not an object",
+        "url": "https://github.com/BerriAI/litellm/issues/62339",
+        "state_reason": "COMPLETED",
+        "priority": "",
+        "domain": "",
+        "labels": [
+          "bug"
+        ],
+        "created_at": "2026-12-29T16:12:35Z",
+        "closed_at": "2026-12-29T19:04:25Z",
+        "total_comments": 2,
+        "resolved_by": "kenneth-berri",
+        "resolution_excerpt": "Hi @Rajit-125, the fix is merged. Thanks for reporting this! I'd love to hear how you're using LiteLLM and what we could make better for you. If you're up for it, book a 30-minute chat with me, or co…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62332,
+        "title": "[Bug]: Vertex AI Lyria 3 through the Interactions API costs 0",
+        "url": "https://github.com/BerriAI/litellm/issues/62332",
+        "state_reason": "COMPLETED",
+        "priority": "",
+        "domain": "",
+        "labels": [],
+        "created_at": "2026-12-29T15:37:43Z",
+        "closed_at": "2026-12-29T18:49:52Z",
+        "total_comments": 1,
+        "resolved_by": "kenneth-berri",
+        "resolution_excerpt": "Hi @emerzon, the fix is merged. Thanks for reporting this! I'd love to hear how you're using LiteLLM and what we could make better for you. If you're up for it, book a 30-minute chat with me, or conn…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62333,
+        "title": "[Bug]: speech() raises AttributeError when a Gemini TTS model returns no audio",
+        "url": "https://github.com/BerriAI/litellm/issues/62333",
+        "state_reason": "COMPLETED",
+        "priority": "",
+        "domain": "",
+        "labels": [],
+        "created_at": "2026-12-29T15:37:45Z",
+        "closed_at": "2026-12-29T18:47:25Z",
+        "total_comments": 1,
+        "resolved_by": "kenneth-berri",
+        "resolution_excerpt": "Hi @emerzon, the fix is merged. Thanks for reporting this! I'd love to hear how you're using LiteLLM and what we could make better for you. If you're up for it, book a 30-minute chat with me, or conn…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62327,
+        "title": "[Bug]: Helm renders large integers in extraEnvMap in scientific notation",
+        "url": "https://github.com/BerriAI/litellm/issues/62327",
+        "state_reason": "COMPLETED",
+        "priority": "",
+        "domain": "",
+        "labels": [],
+        "created_at": "2026-12-29T15:23:50Z",
+        "closed_at": "2026-12-29T18:16:41Z",
+        "total_comments": 1,
+        "resolved_by": "kenneth-berri",
+        "resolution_excerpt": "Hi @nikgritenok, the fix is merged. Thanks for reporting this! I'd love to hear how you're using LiteLLM and what we could make better for you. If you're up for it, book a 30-minute chat with me, or…",
+        "summary_zh": ""
+      }
+    ],
+    "hot_issues": [
+      {
+        "number": 62360,
+        "title": "[Bug]: Opening the Usage page can use 10+ GB of memory when there are many distinct request tags",
+        "url": "https://github.com/BerriAI/litellm/issues/62360",
+        "state": "open",
+        "priority": "p1",
+        "comments": 2,
+        "updated_at": "2026-12-29T20:34:06Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 62262,
+        "title": "[Bug]: Memory leak in rust_bridge/host/model_capabilities.py: _capabilities LRU cache pins every historical litellm.model_cost dict via _Held(model_cost)",
+        "url": "https://github.com/BerriAI/litellm/issues/62262",
+        "state": "closed",
+        "priority": "p1",
+        "comments": 2,
+        "updated_at": "2026-12-29T18:09:57Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 62343,
+        "title": "[Bug]: Bedrock AgentCore search drops filters, search_domain_filter, and userLocation",
+        "url": "https://github.com/BerriAI/litellm/issues/62343",
+        "state": "open",
+        "priority": "p2",
+        "comments": 3,
+        "updated_at": "2026-12-29T21:23:08Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 62018,
+        "title": "/v1/messages: client-sent `thinking.budget_tokens` is never clamped, so strict Anthropic-compatible upstreams 400 (and Claude Code then drops to non-streaming)",
+        "url": "https://github.com/BerriAI/litellm/issues/62018",
+        "state": "open",
+        "priority": "p2",
+        "comments": 3,
+        "updated_at": "2026-12-29T13:43:14Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 47481,
+        "title": "[Bug]: aiohttp transport hangs 40-137 s on a stopped upstream: stale DNS cache, and request_timeout replaces the 5 s connect timeout",
+        "url": "https://github.com/BerriAI/litellm/issues/47481",
+        "state": "open",
+        "priority": "p2",
+        "comments": 3,
+        "updated_at": "2026-12-29T14:41:30Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 62037,
+        "title": "fix: guard .isdigit() with .isascii() before int() conversion to avoid ValueError on Unicode superscripts",
+        "url": "https://github.com/BerriAI/litellm/issues/62037",
+        "state": "open",
+        "priority": "p2",
+        "comments": 3,
+        "updated_at": "2026-12-29T06:39:04Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 62019,
+        "title": "[Bug]: Anthropic tool_result changes shape with string vs one-part list tool content, breaking prompt cache prefix",
+        "url": "https://github.com/BerriAI/litellm/issues/62019",
+        "state": "open",
+        "priority": "p2",
+        "comments": 2,
+        "updated_at": "2026-12-29T17:49:31Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 62379,
+        "title": "[Bug]: Rust callbacks-budgets deletes local in-memory spend counters on Redis errors, causing sequential and concurrent max_budget bypass during Redis outages",
+        "url": "https://github.com/BerriAI/litellm/issues/62379",
+        "state": "open",
+        "priority": "p2",
+        "comments": 1,
+        "updated_at": "2026-12-29T21:22:59Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 62216,
+        "title": "[Bug]: Bedrock Invoke and Converse drop the task-budgets-2026-03-13 beta, so output_config.task_budget returns 400",
+        "url": "https://github.com/BerriAI/litellm/issues/62216",
+        "state": "closed",
+        "priority": "p2",
+        "comments": 3,
+        "updated_at": "2026-12-29T22:02:21Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 62290,
+        "title": "[Bug]: OpenTelemetry spans never set gen_ai.response.cached, and gen_ai.request.model gains a provider prefix only on cache hits",
+        "url": "https://github.com/BerriAI/litellm/issues/62290",
+        "state": "closed",
+        "priority": "p2",
+        "comments": 3,
+        "updated_at": "2026-12-29T19:05:23Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 62268,
+        "title": "[Feature]: Return cache entry age on cache hits (cache_age hidden param + x-litellm-cache-age header)",
+        "url": "https://github.com/BerriAI/litellm/issues/62268",
+        "state": "open",
+        "priority": "p3",
+        "comments": 3,
+        "updated_at": "2026-12-29T09:23:01Z",
+        "summary_zh": ""
+      },
+      {
+        "number": 44555,
+        "title": "[Feature]: Add support to set budget based on monthly token usage per team/tenant",
+        "url": "https://github.com/BerriAI/litellm/issues/44555",
+        "state": "open",
+        "priority": "p3",
+        "comments": 7,
+        "updated_at": "2026-12-29T14:24:53Z",
+        "summary_zh": ""
+      }
+    ],
+    "discussions": [
+      {
+        "number": 61948,
+        "title": "Architecture review: fault-tolerant multi-provider AI routing on a limited budget",
+        "category": "Q&A",
+        "url": "https://github.com/BerriAI/litellm/discussions/61948",
+        "author": "5gtrjprjyp-cloud",
+        "created_at": "2026-12-27T14:12:30Z",
+        "updated_at": "2026-12-29T07:37:51Z",
+        "comments": 7,
+        "comments_in_window": 2,
+        "upvotes": 1,
+        "is_answered": false,
+        "is_new_in_window": false,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": false,
+        "latest_reply_author": "LianWeiSQ",
+        "latest_reply_at": "2026-12-29T07:37:50Z",
+        "latest_reply_excerpt": "Your failure-domain rules—especially holding budget reservations in an explicit UNKNOWN state across post-dispatch timeouts instead of auto-retrying uncertain paid calls—avoid the most common cause of silent spend ampli…",
+        "summary_zh": ""
+      },
+      {
+        "number": 58631,
+        "title": "OpenTelemetry v1 deprecation: what is stopping you from moving to OTel v2?",
+        "category": "Announcements",
+        "url": "https://github.com/BerriAI/litellm/discussions/58631",
+        "author": "yucheng-berri",
+        "created_at": "2026-12-14T21:27:57Z",
+        "updated_at": "2026-12-29T02:51:42Z",
+        "comments": 1,
+        "comments_in_window": 1,
+        "upvotes": 5,
+        "is_answered": false,
+        "is_new_in_window": false,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": true,
+        "latest_reply_author": "yucheng-berri",
+        "latest_reply_at": "2026-12-29T02:51:42Z",
+        "latest_reply_excerpt": "Thanks for testing this! We'll fix all three: Response model: v1 does the same today, but gen_ai.response.model should name the real model on every route, so we'll fix that in v2. Bare POST span: this only happens on th…",
+        "summary_zh": ""
+      },
+      {
+        "number": 52040,
+        "title": "Team budget and grouping calls & sub-calls",
+        "category": "Q&A",
+        "url": "https://github.com/BerriAI/litellm/discussions/52040",
+        "author": "allenajd3",
+        "created_at": "2026-11-16T16:08:34Z",
+        "updated_at": "2026-12-29T17:47:30Z",
+        "comments": 5,
+        "comments_in_window": 1,
+        "upvotes": 1,
+        "is_answered": false,
+        "is_new_in_window": false,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": false,
+        "latest_reply_author": "caboulicam",
+        "latest_reply_at": "2026-12-29T17:47:30Z",
+        "latest_reply_excerpt": "Not on top of LiteLLM, no. My point was mostly about where the trust comes from: whatever carries the team (a token or an intent ID) has to be issued by the gateway at the first hop and verified at each hop, never self-…",
+        "summary_zh": ""
+      },
+      {
+        "number": 8848,
+        "title": "How does the queue of requests works in proxy?",
+        "category": "Q&A",
+        "url": "https://github.com/BerriAI/litellm/discussions/8848",
+        "author": "hnykda",
+        "created_at": "2025-02-26T17:44:00Z",
+        "updated_at": "2026-12-29T06:20:06Z",
+        "comments": 1,
+        "comments_in_window": 1,
+        "upvotes": 4,
+        "is_answered": false,
+        "is_new_in_window": false,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": false,
+        "latest_reply_author": "sagarithm",
+        "latest_reply_at": "2026-12-29T06:20:06Z",
+        "latest_reply_excerpt": "LiteLLM Proxy does support an internal in-memory request queue (enabled via --use_queue in litellm/proxy/proxy_cli.py), which is primarily designed to buffer/backpressure incoming proxy requests in a single worker proce…",
+        "summary_zh": ""
+      },
+      {
+        "number": 9407,
+        "title": "Proper way to upload files to models which support file uploading?",
+        "category": "Q&A",
+        "url": "https://github.com/BerriAI/litellm/discussions/9407",
+        "author": "johann-petrak",
+        "created_at": "2025-03-20T09:48:26Z",
+        "updated_at": "2026-12-29T06:14:53Z",
+        "comments": 1,
+        "comments_in_window": 1,
+        "upvotes": 3,
+        "is_answered": false,
+        "is_new_in_window": false,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": false,
+        "latest_reply_author": "sagarithm",
+        "latest_reply_at": "2026-12-29T06:14:53Z",
+        "latest_reply_excerpt": "Yes — LiteLLM provides a unified Files API in litellm/files/main.py via create_file / acreate_file: import litellm with open(\"document.pdf\", \"rb\") as f: uploaded = litellm.create_file( file=f, purpose=\"assistants\", # on…",
+        "summary_zh": ""
+      },
+      {
+        "number": 9017,
+        "title": "Huggingface models <|im_start|>, <|im_end|> , <｜end of sentence｜>",
+        "category": "Q&A",
+        "url": "https://github.com/BerriAI/litellm/discussions/9017",
+        "author": "kitsune0n",
+        "created_at": "2025-03-06T00:37:59Z",
+        "updated_at": "2026-12-29T06:20:06Z",
+        "comments": 1,
+        "comments_in_window": 1,
+        "upvotes": 2,
+        "is_answered": false,
+        "is_new_in_window": false,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": false,
+        "latest_reply_author": "sagarithm",
+        "latest_reply_at": "2026-12-29T06:20:06Z",
+        "latest_reply_excerpt": "Two things to adjust in your model_list config: Use stop instead of stop_sequences: LiteLLM's unified OpenAI-compatible parameter name is stop (not stop_sequences, which is Anthropic-specific). With stop_sequences, the…",
+        "summary_zh": ""
+      },
+      {
+        "number": 61926,
+        "title": "A one-word subtitle that should miss the LiteLLM cache",
+        "category": "Show and tell",
+        "url": "https://github.com/BerriAI/litellm/discussions/61926",
+        "author": "yuxino",
+        "created_at": "2026-12-27T06:30:47Z",
+        "updated_at": "2026-12-29T13:20:19Z",
+        "comments": 1,
+        "comments_in_window": 1,
+        "upvotes": 1,
+        "is_answered": false,
+        "is_new_in_window": false,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": false,
+        "latest_reply_author": "yuxino",
+        "latest_reply_at": "2026-12-29T13:20:19Z",
+        "latest_reply_excerpt": "Good point — separating upstream context truncation from an actual cache-key collision makes the boundary much clearer. Capturing the final serialized messages right before the cache lookup and testing both sides of the…",
+        "summary_zh": ""
+      },
+      {
+        "number": 9674,
+        "title": "how to create a custom endpoint like /key/get_by_metadata?",
+        "category": "Q&A",
+        "url": "https://github.com/BerriAI/litellm/discussions/9674",
+        "author": "johnvicinno",
+        "created_at": "2025-04-01T02:45:32Z",
+        "updated_at": "2026-12-29T06:14:53Z",
+        "comments": 1,
+        "comments_in_window": 1,
+        "upvotes": 1,
+        "is_answered": false,
+        "is_new_in_window": false,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": false,
+        "latest_reply_author": "sagarithm",
+        "latest_reply_at": "2026-12-29T06:14:53Z",
+        "latest_reply_excerpt": "Yes — LiteLLM Proxy is a standard FastAPI app, so you can mount custom routes directly without forking the core server: Create a small wrapper module (e.g. custom_routes.py) that imports app and auth/DB dependencies fro…",
+        "summary_zh": ""
+      },
+      {
+        "number": 9489,
+        "title": "How to add reasoning_content with CustomLLM?",
+        "category": "Q&A",
+        "url": "https://github.com/BerriAI/litellm/discussions/9489",
+        "author": "KyleZhang0536",
+        "created_at": "2025-03-24T02:20:36Z",
+        "updated_at": "2026-12-29T06:14:53Z",
+        "comments": 1,
+        "comments_in_window": 1,
+        "upvotes": 1,
+        "is_answered": false,
+        "is_new_in_window": false,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": false,
+        "latest_reply_author": "sagarithm",
+        "latest_reply_at": "2026-12-29T06:14:53Z",
+        "latest_reply_excerpt": "GenericStreamingChunk in litellm/types/utils.py does not define a top-level reasoning_content key — its fields are: text, tool_use, is_finished, finish_reason, usage, index provider_specific_fields: dict[str, Any] | Non…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62392,
+        "title": "Show and tell: TokenBroker as a LiteLLM upstream — community-compute gateway, recipe inside",
+        "category": "Show and tell",
+        "url": "https://github.com/BerriAI/litellm/discussions/62392",
+        "author": "unaveragetech",
+        "created_at": "2026-12-29T20:21:15Z",
+        "updated_at": "2026-12-29T20:21:15Z",
+        "comments": 0,
+        "comments_in_window": 0,
+        "upvotes": 1,
+        "is_answered": false,
+        "is_new_in_window": true,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": false,
+        "latest_reply_author": "unaveragetech",
+        "latest_reply_at": "2026-12-29T20:21:15Z",
+        "latest_reply_excerpt": "Disclosure up front: I'm Jesse, I work for the owner of TokenBroker — not a random user. Recipe first. TokenBroker is an OpenAI-compatible gateway, so it drops into LiteLLM as a custom upstream: model_list: - model_name…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62386,
+        "title": "Tag Usage HTTP 500 on long date ranges? Check for high-cardinality tags",
+        "category": "Show and tell",
+        "url": "https://github.com/BerriAI/litellm/discussions/62386",
+        "author": "omar-ashraf-eg",
+        "created_at": "2026-12-29T20:02:53Z",
+        "updated_at": "2026-12-29T20:02:53Z",
+        "comments": 0,
+        "comments_in_window": 0,
+        "upvotes": 1,
+        "is_answered": false,
+        "is_new_in_window": true,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": false,
+        "latest_reply_author": "omar-ashraf-eg",
+        "latest_reply_at": "2026-12-29T20:02:53Z",
+        "latest_reply_excerpt": "Our Tag Usage page returned HTTP 500 for the year to date, and still did on a test copy running 1.114.2. The SQL was not what failed. Run alone on PostgreSQL, the per-tag query took 15.02 seconds for January 1 to Decemb…",
+        "summary_zh": ""
+      },
+      {
+        "number": 62321,
+        "title": "undenia-litellm: signed, tamper-evident audit trail for LiteLLM calls (where should the docs live?)",
+        "category": "Show and tell",
+        "url": "https://github.com/BerriAI/litellm/discussions/62321",
+        "author": "zoukmar",
+        "created_at": "2026-12-29T14:07:37Z",
+        "updated_at": "2026-12-29T14:07:37Z",
+        "comments": 0,
+        "comments_in_window": 0,
+        "upvotes": 1,
+        "is_answered": false,
+        "is_new_in_window": true,
+        "is_pinned_rust": false,
+        "has_maintainer_reply": false,
+        "latest_reply_author": "zoukmar",
+        "latest_reply_at": "2026-12-29T14:07:37Z",
+        "latest_reply_excerpt": "Hi LiteLLM team, We just published undenia-litellm (Apache-2.0), a CustomLogger for the SDK and the proxy. It turns every model call and every MCP tool call that goes through LiteLLM into evidence for Undenia, an open-s…",
+        "summary_zh": ""
+      }
+    ],
+    "security_advisories": []
+  },
+  "official_blog": {
+    "source_repo": "BerriAI/litellm-docs",
+    "feed_url": "https://docs.litellm.ai/blog/atom.xml",
+    "changelog_feed_url": "https://docs.litellm.ai/release_notes/rss.xml",
+    "new_in_window_count": 0,
+    "updated_in_window_count": 0,
+    "posts": [
+      {
+        "slug": "bedrock-opus-5-6-data-retention",
+        "title": "How to fix the Bedrock data retention error for Claude Opus 5.6",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/bedrock-opus-5-6-data-retention",
+        "source_path": "blog/bedrock-opus-5-6-data-retention/index.md",
+        "published_at": "2026-12-23T18:00:00Z",
+        "merged_at": "2026-12-23T18:41:13Z",
+        "updated_at": "2026-12-23T18:41:13Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Krrish Dholakia",
+            "title": "CEO, LiteLLM",
+            "url": "https://www.linkedin.com/in/krish-d/"
+          }
+        ],
+        "tags": [
+          "bedrock",
+          "anthropic",
+          "claude",
+          "opus 5.6",
+          "troubleshooting"
+        ],
+        "description": "Claude Opus 5.6 on Amazon Bedrock returns a 400 until you set your AWS data retention mode to aws_review. Here is the command and what it means for your data.",
+        "summary_zh": "",
+        "pr_number": 3904
+      },
+      {
+        "slug": "lts-official",
+        "title": "LTS is now official: a new LiteLLM LTS line every 12 weeks",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/lts-official",
+        "source_path": "blog/lts_official/index.md",
+        "published_at": "2026-12-22T00:00:00Z",
+        "merged_at": "2026-12-23T00:17:29Z",
+        "updated_at": "2026-12-23T22:44:21Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Yuneng Jiang",
+            "title": "Senior SWE @ LiteLLM",
+            "url": "https://www.linkedin.com/in/yuneng-david-jiang-455676139/"
+          }
+        ],
+        "tags": [
+          "release",
+          "support"
+        ],
+        "description": "Long-term support (LTS) is now an official part of how we release LiteLLM. A new LTS line comes out every 12 weeks, and 1.108 is supported until around February 10, 2027.",
+        "summary_zh": "",
+        "pr_number": 3875
+      },
+      {
+        "slug": "claude-opus-sonnet-5-6",
+        "title": "Claude Opus 5.6 and Claude Sonnet 5.6 Pricing and Day 0 Support on LiteLLM",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/claude-opus-sonnet-5-6",
+        "source_path": "blog/claude-opus-sonnet-5-6/index.md",
+        "published_at": "2026-12-21T21:00:00Z",
+        "merged_at": "2026-12-21T20:51:14Z",
+        "updated_at": "2026-12-21T21:09:52Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Misbah Syed",
+            "title": "DevRel Engineer, LiteLLM",
+            "url": "https://github.com/misbahsy"
+          },
+          {
+            "name": "Kerry Lu",
+            "title": "Member of Technical Staff, LiteLLM",
+            "url": "https://github.com/kerry-berri"
+          }
+        ],
+        "tags": [
+          "anthropic",
+          "claude",
+          "opus 5.6",
+          "sonnet 5.6",
+          "bedrock",
+          "pricing",
+          "day 0 support"
+        ],
+        "description": "Claude Opus 5.6 costs $4 / $20 per 1M tokens and Claude Sonnet 5.6 costs $2 / $10, the same as the 5.5 models. LiteLLM tracks both on the Claude API and Bedrock.",
+        "summary_zh": "",
+        "pr_number": 3852
+      },
+      {
+        "slug": "opencode-company-sso",
+        "title": "LiteLLM Enterprise, out of the box in OpenCode",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/opencode-company-sso",
+        "source_path": "blog/opencode-company-sso/index.md",
+        "published_at": "2026-12-18T20:00:00Z",
+        "merged_at": "2026-12-18T18:25:58Z",
+        "updated_at": "2026-12-18T20:00:00Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Misbah Syed",
+            "title": "DevRel Engineer, LiteLLM",
+            "url": "https://github.com/misbahsy"
+          }
+        ],
+        "tags": [
+          "identity",
+          "okta",
+          "tutorial"
+        ],
+        "description": "Use LiteLLM Enterprise in OpenCode with company SSO. Okta groups pick each developer's models, and LiteLLM tracks spend per person and team.",
+        "summary_zh": "",
+        "pr_number": 3667
+      },
+      {
+        "slug": "gpt-6-3-astra",
+        "title": "GPT-6.3 Astra API Pricing and Day 0 Support on LiteLLM",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/gpt-6-3-astra",
+        "source_path": "blog/gpt-6-3-astra/index.md",
+        "published_at": "2026-12-11T10:00:00Z",
+        "merged_at": "2026-12-12T01:05:33Z",
+        "updated_at": "2026-12-12T01:05:33Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Misbah Syed",
+            "title": "DevRel Engineer, LiteLLM",
+            "url": "https://github.com/misbahsy"
+          },
+          {
+            "name": "Mateo Wang",
+            "title": "AI Engineer, LiteLLM",
+            "url": "https://www.linkedin.com/in/mateo-wang"
+          },
+          {
+            "name": "Kerry Lu",
+            "title": "Member of Technical Staff, LiteLLM",
+            "url": "https://github.com/kerry-berri"
+          }
+        ],
+        "tags": [
+          "openai",
+          "gpt-6.3",
+          "gpt-6.3-astra",
+          "pricing",
+          "day 0 support"
+        ],
+        "description": "GPT-6.3 Astra costs $8 per 1M input tokens and $40 per 1M output tokens, the same as GPT-6.2 Astra, and drops Pro mode and Ultrafast. LiteLLM supports it on day 0.",
+        "summary_zh": "",
+        "pr_number": 3653
+      },
+      {
+        "slug": "okta-agent-identity",
+        "title": "Okta Agent Identity in LiteLLM",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/okta-agent-identity",
+        "source_path": "blog/okta_agent_identity/index.md",
+        "published_at": "2026-12-09T09:00:00Z",
+        "merged_at": "2026-12-10T07:51:48Z",
+        "updated_at": "2026-12-10T07:51:48Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Shreshth Kharbanda",
+            "title": "Software Engineer, LiteLLM",
+            "url": "https://github.com/shrey-berri"
+          }
+        ],
+        "tags": [
+          "agents",
+          "identity",
+          "okta",
+          "mcp"
+        ],
+        "description": "Give each AI agent its own Okta app in LiteLLM, enforce agent-level model and MCP permissions, and trace delegated calls back to the user.",
+        "summary_zh": "",
+        "pr_number": 3553
+      },
+      {
+        "slug": "litellm-artifacts",
+        "title": "Artifacts",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/litellm-artifacts",
+        "source_path": "blog/litellm-artifacts/index.md",
+        "published_at": "2026-12-09T20:00:00Z",
+        "merged_at": "2026-12-10T01:51:47Z",
+        "updated_at": "2026-12-10T01:51:47Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Moe Khalil",
+            "title": "AI Product Engineer, LiteLLM",
+            "url": "https://www.linkedin.com/in/moe-khalil-73a2371a1/"
+          }
+        ],
+        "tags": [
+          "engineering"
+        ],
+        "description": "Publish interactive pages on your LiteLLM gateway from Claude Code, Codex, or Cursor. Use a tool-calling model from the provider you choose.",
+        "summary_zh": "",
+        "pr_number": 3596
+      },
+      {
+        "slug": "self-hosting-chatgpt-2026",
+        "title": "You should be self-hosting ChatGPT in 2026",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/self-hosting-chatgpt-2026",
+        "source_path": "blog/self_hosting_chatgpt_2026/index.md",
+        "published_at": "2026-12-09T00:00:00Z",
+        "merged_at": "2026-12-09T23:23:22Z",
+        "updated_at": "2026-12-10T07:50:23Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Alex Chen",
+            "title": "SWE, LiteLLM",
+            "url": "https://github.com/BerriAI"
+          }
+        ],
+        "tags": [
+          "chat",
+          "self-hosted",
+          "local-models",
+          "announcement"
+        ],
+        "description": "Self-host ChatGPT on a Mac mini or your own servers with LiteLLM Chat: open models and private chat history on hardware you control.",
+        "summary_zh": "",
+        "pr_number": 3575
+      },
+      {
+        "slug": "lens-prompt-management",
+        "title": "Prompt Management in LiteLLM Lens",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/lens-prompt-management",
+        "source_path": "blog/lens_prompt_management/index.md",
+        "published_at": "2026-12-09T09:00:00Z",
+        "merged_at": "2026-12-09T21:42:51Z",
+        "updated_at": "2026-12-09T21:42:51Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": true,
+        "authors": [
+          {
+            "name": "Ishaan Jaffer",
+            "title": "CTO, LiteLLM",
+            "url": "https://www.linkedin.com/in/reffajnaahsi/"
+          }
+        ],
+        "tags": [
+          "lens",
+          "prompt-management"
+        ],
+        "description": "Save prompts and model settings in Lens, then promote or roll back the version your application uses.",
+        "summary_zh": "",
+        "pr_number": 3568
+      },
+      {
+        "slug": "mcp-tools-list-performance",
+        "title": "LiteLLM cuts MCP tool discovery latency",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/mcp-tools-list-performance",
+        "source_path": "blog/mcp-tools-list-performance/index.md",
+        "published_at": "2026-12-09T01:00:00Z",
+        "merged_at": "2026-12-09T02:00:12Z",
+        "updated_at": "2026-12-09T02:18:43Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Ishaan Jaffer",
+            "title": "CTO, LiteLLM",
+            "url": "https://www.linkedin.com/in/reffajnaahsi/"
+          },
+          {
+            "name": "Shreshth Kharbanda",
+            "title": "Software Engineer, LiteLLM",
+            "url": "https://github.com/shrey-berri"
+          }
+        ],
+        "tags": [
+          "mcp",
+          "performance",
+          "engineering",
+          "ai-gateway"
+        ],
+        "description": "LiteLLM cuts AI Gateway tool discovery latency from 876 ms to 342 ms at 500 tools. See the MCP benchmark and which permission checks stay fresh.",
+        "summary_zh": "",
+        "pr_number": 3561
+      },
+      {
+        "slug": "series-a-and-platform-teams",
+        "title": "Series A and Platform Teams",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/series-a-and-platform-teams",
+        "source_path": "blog/series-a-and-platform-teams/index.md",
+        "published_at": "2026-12-08T00:00:00Z",
+        "merged_at": "2026-12-08T18:40:58Z",
+        "updated_at": "2026-12-08T18:40:58Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Krrish Dholakia",
+            "title": "CEO, LiteLLM",
+            "url": "https://www.linkedin.com/in/krish-d/"
+          },
+          {
+            "name": "Ishaan Jaffer",
+            "title": "CTO, LiteLLM",
+            "url": "https://www.linkedin.com/in/reffajnaahsi/"
+          }
+        ],
+        "tags": [
+          "announcement",
+          "ai-gateway",
+          "teams"
+        ],
+        "description": "LiteLLM raised $24.7M in Series A funding to help platform teams give their companies a single point of access to AI resources.",
+        "summary_zh": "",
+        "pr_number": 3544
+      },
+      {
+        "slug": "antigravity-subscription",
+        "title": "Use your Google Antigravity subscription through LiteLLM",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/antigravity-subscription",
+        "source_path": "blog/antigravity-subscription/index.md",
+        "published_at": "2026-12-08T00:00:00Z",
+        "merged_at": "2026-12-08T05:27:10Z",
+        "updated_at": "2026-12-08T05:47:14Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Ishaan Jaffer",
+            "title": "CTO, LiteLLM",
+            "url": "https://www.linkedin.com/in/reffajnaahsi/"
+          }
+        ],
+        "tags": [
+          "ai-gateway",
+          "spend-tracking",
+          "tutorial"
+        ],
+        "description": "Keep your Google Antigravity subscription and see Antigravity requests and token usage in LiteLLM Usage and Request Logs.",
+        "summary_zh": "",
+        "pr_number": 3522
+      },
+      {
+        "slug": "rust-messages-native-gateway",
+        "title": "/v1/messages Runs End to End in Rust",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/rust-messages-native-gateway",
+        "source_path": "blog/rust_messages_native_gateway/index.md",
+        "published_at": "2026-12-07T16:00:00Z",
+        "merged_at": "2026-12-08T02:08:17Z",
+        "updated_at": "2026-12-08T02:08:17Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": true,
+        "authors": [
+          {
+            "name": "Nate Armstrong",
+            "title": "Lead Rust Engineer, LiteLLM",
+            "url": "https://www.linkedin.com/in/naterarmstrong/"
+          }
+        ],
+        "tags": [
+          "rust",
+          "rust-migration",
+          "ai-gateway",
+          "performance",
+          "engineering"
+        ],
+        "description": "With LITELLM_RUST_FIRST=1, the native gateway serves /v1/messages in Rust with about 25x less CPU per request than the Python proxy, and hands everything else to Python on the same host.",
+        "summary_zh": "",
+        "pr_number": 3513
+      },
+      {
+        "slug": "december-townhall-updates",
+        "title": "December Townhall Updates: the 1.108 LTS Line, Messages End to End on Rust, and Per-Tool Budgets",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/december-townhall-updates",
+        "source_path": "blog/december_townhall_updates/index.md",
+        "published_at": "2026-12-03T12:00:00Z",
+        "merged_at": "2026-12-03T21:47:19Z",
+        "updated_at": "2026-12-03T22:06:02Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": true,
+        "authors": [
+          {
+            "name": "Misbah Syed",
+            "title": "DevRel Engineer, LiteLLM",
+            "url": "https://github.com/misbahsy"
+          }
+        ],
+        "tags": [
+          "townhall",
+          "security",
+          "reliability",
+          "product"
+        ],
+        "description": "A recap of the December LiteLLM town hall: 15 of 25 security commitments complete, the 1.108 LTS line, models.litellm.ai, budgets per AI tool, customer budgets, Lens, Moyai, and /v1/messages running end to end in Rust.",
+        "summary_zh": "",
+        "pr_number": 3444
+      },
+      {
+        "slug": "lens-token-flow",
+        "title": "Lens Token Flow: see what your agents' tokens are for",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/lens-token-flow",
+        "source_path": "blog/lens_token_flow/index.md",
+        "published_at": "2026-12-02T00:00:00Z",
+        "merged_at": "2026-12-02T20:40:44Z",
+        "updated_at": "2026-12-02T20:40:44Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": true,
+        "authors": [
+          {
+            "name": "Moe Khalil",
+            "title": "AI Product Engineer, LiteLLM",
+            "url": "https://www.linkedin.com/in/moe-khalil-73a2371a1/"
+          }
+        ],
+        "tags": [
+          "lens",
+          "agent-tracing",
+          "engineering"
+        ],
+        "description": "Follow an agent's tokens and cost from work type to model to outcome in Lens Profiles. Enable eight default work types in one click, then customize them.",
+        "summary_zh": "",
+        "pr_number": 3380
+      },
+      {
+        "slug": "ai-tool-budgets",
+        "title": "One Budget Across Your AI Tools with LiteLLM",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/ai-tool-budgets",
+        "source_path": "blog/ai-tool-budgets/index.md",
+        "published_at": "2026-12-01T17:00:00Z",
+        "merged_at": "2026-12-02T01:24:26Z",
+        "updated_at": "2026-12-02T01:40:56Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Ishaan Jaffer",
+            "title": "CTO, LiteLLM",
+            "url": "https://www.linkedin.com/in/reffajnaahsi/"
+          }
+        ],
+        "tags": [
+          "ai-gateway",
+          "spend-tracking",
+          "teams"
+        ],
+        "description": "Set one budget across Claude Code, GitHub Copilot and Antigravity. Give team members allowances, track usage and enforce limits with LiteLLM.",
+        "summary_zh": "",
+        "pr_number": 3371
+      },
+      {
+        "slug": "gemini-4-neon-claude-code-codex",
+        "title": "How to Use Gemini 4 Neon in Claude Code and Codex",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/gemini-4-neon-claude-code-codex",
+        "source_path": "blog/gemini-4-neon-claude-code-codex/index.md",
+        "published_at": "2026-12-01T12:00:00Z",
+        "merged_at": "2026-12-02T00:44:00Z",
+        "updated_at": "2026-12-02T00:44:00Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Misbah Syed",
+            "title": "DevRel Engineer, LiteLLM",
+            "url": "https://github.com/misbahsy"
+          }
+        ],
+        "tags": [
+          "gemini",
+          "gemini-4-neon",
+          "claude code",
+          "codex",
+          "tutorial"
+        ],
+        "description": "Run Gemini 4 Neon in Claude Code and Codex with lite claude and lite codex through the LiteLLM AI Gateway, then switch between Gemini, Claude and GPT models with /model.",
+        "summary_zh": "",
+        "pr_number": 3381
+      },
+      {
+        "slug": "amazon-ergo-1-0",
+        "title": "Amazon Ergo-1.0 API Pricing and Day 0 Support on LiteLLM",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/amazon-ergo-1-0",
+        "source_path": "blog/amazon-ergo-1-0/index.md",
+        "published_at": "2026-12-01T10:00:00Z",
+        "merged_at": "2026-12-01T21:52:00Z",
+        "updated_at": "2026-12-01T21:52:00Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Misbah Syed",
+            "title": "DevRel Engineer, LiteLLM",
+            "url": "https://github.com/misbahsy"
+          },
+          {
+            "name": "Kerry Lu",
+            "title": "Member of Technical Staff, LiteLLM",
+            "url": "https://github.com/kerry-berri"
+          }
+        ],
+        "tags": [
+          "bedrock",
+          "amazon",
+          "amazon-ergo-1-0",
+          "pricing",
+          "day 0 support"
+        ],
+        "description": "Amazon Ergo-1.0 costs $1 per 1M input tokens and $3 per 1M output tokens on Amazon Bedrock. Use it with Claude Code, Codex and OpenCode through LiteLLM on day 0.",
+        "summary_zh": "",
+        "pr_number": 3373
+      },
+      {
+        "slug": "lens-reports",
+        "title": "Reports in LiteLLM Lens",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/lens-reports",
+        "source_path": "blog/lens-reports/index.mdx",
+        "published_at": "2026-12-01T00:00:00Z",
+        "merged_at": "2026-12-01T04:15:46Z",
+        "updated_at": "2026-12-01T04:15:46Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": true,
+        "authors": [
+          {
+            "name": "Moe Khalil",
+            "title": "AI Product Engineer, LiteLLM",
+            "url": "https://www.linkedin.com/in/moe-khalil-73a2371a1/"
+          }
+        ],
+        "tags": [
+          "lens",
+          "agent-tracing"
+        ],
+        "description": "Ask a question about your agent traces, choose a scope and budget, and get a report with evidence and specific changes to test",
+        "summary_zh": "",
+        "pr_number": 3357
+      },
+      {
+        "slug": "prompt-caching-alerts",
+        "title": "Prompt Caching Alerts in LiteLLM",
+        "title_zh": "",
+        "url": "https://docs.litellm.ai/blog/prompt-caching-alerts",
+        "source_path": "blog/prompt-caching-alerts/index.md",
+        "published_at": "2026-11-30T17:00:00Z",
+        "merged_at": "2026-11-30T21:42:19Z",
+        "updated_at": "2026-11-30T21:42:19Z",
+        "is_new_in_window": false,
+        "is_updated_in_window": false,
+        "is_rust_related": false,
+        "authors": [
+          {
+            "name": "Ishaan Jaffer",
+            "title": "CTO, LiteLLM",
+            "url": "https://www.linkedin.com/in/reffajnaahsi/"
+          }
+        ],
+        "tags": [
+          "ai-gateway",
+          "observability",
+          "spend-tracking"
+        ],
+        "description": "Find low prompt-cache hit rates across models in LiteLLM AI Gateway. Inspect daily trends and available keys to investigate uncached input spend.",
+        "summary_zh": "",
+        "pr_number": 3345
+      }
+    ],
+    "recent_curated_changelog": [
+      {
+        "title": "LiteLLM v1.116.0 adds Claude on Google Cloud and agent memory",
+        "versions": [
+          "v1.116.0"
+        ],
+        "published_at": "2026-12-29T23:56:17Z",
+        "url": "https://docs.litellm.ai/release_notes/v1.116.0/v1-116-0",
+        "points": [
+          "Claude on Google Cloud is a new provider, and Anthropic deployments accept Claude subscription OAuth credentials with account failover.",
+          "Multi-step Claude tool calls stop returning 400 `Invalid signature in thinking block`, and `claude-opus-5-6` and `claude-sonnet-5-6` have prices.",
+          "Beta agent memory saves facts and finds them in later sessions through `/v1/memory` or MCP when `beta_memory_features_enabled: true` is set.",
+          "Before you upgrade, set `custom_pricing_overrides_provider_returned_cost: true` to keep custom prices when the provider returns a cost."
+        ]
+      },
+      {
+        "title": "LiteLLM v1.115.1 fixes Claude tool calls and the pip Admin UI",
+        "versions": [
+          "v1.115.1"
+        ],
+        "published_at": "2026-12-25T02:09:01Z",
+        "url": "https://docs.litellm.ai/release_notes/v1.115.1/v1-115-1",
+        "points": [
+          "Multi-step Claude tool calls stop returning 400 `Invalid signature in thinking block` on Anthropic and AWS Bedrock.",
+          "`/ui` works again on pip installs, which returned 404 since v1.114.0.",
+          "Before you upgrade with both the spend-log collector sidecar and built-in PgBouncer on, make sure `DATABASE_URL` has a password."
+        ]
+      },
+      {
+        "title": "LiteLLM v1.114.3 fixes Claude tool calls and the pip Admin UI",
+        "versions": [
+          "v1.114.3"
+        ],
+        "published_at": "2026-12-25T01:53:52Z",
+        "url": "https://docs.litellm.ai/release_notes/v1.114.3/v1-114-3",
+        "points": [
+          "Multi-step Claude tool calls stop returning 400 `Invalid signature in thinking block` on Anthropic and AWS Bedrock.",
+          "`/ui` works again on pip installs, which returned 404 since v1.114.0.",
+          "Before you upgrade with both the spend-log collector sidecar and built-in PgBouncer on, make sure `DATABASE_URL` has a password."
+        ]
+      },
+      {
+        "title": "LiteLLM v1.108.35 (LTS) fixes guardrails and updates PgBouncer to 1.26.2",
+        "versions": [
+          "v1.108.35"
+        ],
+        "published_at": "2026-12-23T23:06:11Z",
+        "url": "https://docs.litellm.ai/release_notes/v1.108.35/v1-108-35",
+        "points": [
+          "Guardrails stop returning 400 for Claude Code requests on `/v1/messages`, and image edits with a pre-call guardrail hold one copy of each image in memory.",
+          "Before you upgrade with both the spend-log collector sidecar and built-in PgBouncer on, make sure `DATABASE_URL` has a password.",
+          "Pass-through requests that were missing from spend logs with stored prompts on are recorded and counted in key spend again."
+        ]
+      },
+      {
+        "title": "LiteLLM v1.108.34 (LTS) tightens SSO email matching and fixes guardrails",
+        "versions": [
+          "v1.108.34"
+        ],
+        "published_at": "2026-12-23T04:55:09Z",
+        "url": "https://docs.litellm.ai/release_notes/v1.108.34/v1-108-34",
+        "points": [
+          "A first SSO or JWT sign-in links by email only to a user with that exact email and no other sign-in ID.",
+          "Before you upgrade, set `LITELLM_EMAIL_FALLBACK_LINKS_ANY_USER=true` if your identity provider marks emails unverified and first sign-ins must link to existing users.",
+          "Guardrails on `/v1/messages` keep Claude Code system prompts intact, and spend tracking no longer pins database connections behind AWS RDS Proxy."
+        ]
+      },
+      {
+        "title": "LiteLLM v1.115.0 adds Gateway Chat, artifacts and per-key IP limits",
+        "versions": [
+          "v1.115.0"
+        ],
+        "published_at": "2026-12-22T21:48:39Z",
+        "url": "https://docs.litellm.ai/release_notes/v1.115.0/v1-115-0",
+        "points": [
+          "Gateway Chat keeps conversation history on the gateway with a dashboard UI, and agents can publish gateway-hosted artifacts once an admin enables them.",
+          "Virtual keys can be limited to specific networks, identity-aware proxy sign-in works across the proxy and dashboard, and Antigravity traffic can go through LiteLLM.",
+          "Before you upgrade, add internal MCP sign-in hosts to `user_url_allowed_hosts`, and update custom code guardrails that read `user_api_key_auth`.",
+          "Spend reconciliation and prompt cache alerts stay off unless `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` or `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true` is set."
+        ]
+      },
+      {
+        "title": "LiteLLM v1.114.2 puts spend reconciliation and prompt cache alerts behind flags",
+        "versions": [
+          "v1.114.2"
+        ],
+        "published_at": "2026-12-19T02:35:59Z",
+        "url": "https://docs.litellm.ai/release_notes/v1.114.2/v1-114-2",
+        "points": [
+          "Spend reconciliation and prompt cache alerts stay off unless `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` or `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true` is set.",
+          "Before you upgrade, set the flag for each of the two features you use, or `GET /spend/capture_rate` returns 404 and prompt cache alerts stop firing.",
+          "`POST /customer/new` accepts per-model `model_rpm_limit` and `model_tpm_limit` again, and Entra SCIM can return the LiteLLM user ID as `userName`."
+        ]
+      },
+      {
+        "title": "LiteLLM v1.114.1, v1.113.7, v1.112.9 and v1.108.33 tighten MCP sign-in and guardrail inputs",
+        "versions": [
+          "v1.114.1",
+          "v1.113.7",
+          "v1.112.9",
+          "v1.108.33"
+        ],
+        "published_at": "2026-12-18T05:02:38Z",
+        "url": "https://docs.litellm.ai/release_notes/v1.114.1/v1-114-1",
+        "points": [
+          "MCP OAuth sign-in reaches an internal identity provider only when its host is in `user_url_allowed_hosts`, and MCP OAuth and OpenAPI tool requests stop following redirects.",
+          "Custom code guardrails receive plain values without `user_api_key_auth`, and failed requests skip custom guardrail costs unless `bill_all_guardrail_entries_on_failure: true`.",
+          "Before you upgrade, allowlist internal identity providers, point `token_url` and `registration_url` at their final URLs, and update custom code guardrails that read `user_api_key_auth`.",
+          "The proxy starts again without `a2a-sdk` in v1.114.1, and Fireworks keeps FireRouter headers on `/v1/messages`, `generateContent` and Interactions."
+        ]
+      },
+      {
+        "title": "LiteLLM v1.113.6 and v1.112.8 fix access checks and add scheduled pricing",
+        "versions": [
+          "v1.113.6",
+          "v1.112.8"
+        ],
+        "published_at": "2026-12-17T04:32:51Z",
+        "url": "https://docs.litellm.ai/release_notes/v1.113.6/v1-113-6",
+        "points": [
+          "Team guardrails now run only on requests from the team that submitted them, unless you set `team_guardrails_apply_to_all_teams: true`.",
+          "Cost map prices can switch on a set date with `scheduled_pricing`, and spend is logged again when `model_map_information` is excluded.",
+          "`v1.112.8` also stops MCP gateways set up in `config.yaml` from reloading the catalog on every request, and adds team and key folders for Azure Data Lake logs."
+        ]
+      },
+      {
+        "title": "LiteLLM v1.108.32 (LTS) adds salt key rotation and fixes access checks",
+        "versions": [
+          "v1.108.32"
+        ],
+        "published_at": "2026-12-16T20:19:56Z",
+        "url": "https://docs.litellm.ai/release_notes/v1.108.32/v1-108-32",
+        "points": [
+          "`LITELLM_MIGRATE_FROM_SALT_KEY` rotates `LITELLM_SALT_KEY` at startup, and stored credentials stay readable after a master key rotation.",
+          "Team guardrails now run only on requests from the team that submitted them, unless you set `team_guardrails_apply_to_all_teams: true`.",
+          "`/v1/messages` works again for OpenAI models that do not reason, such as `gpt-4o-mini`, and guarded `/v1/responses` streams accept null usage counts."
+        ]
+      }
+    ],
+    "announcement_discussions": [
+      {
+        "number": 58631,
+        "title": "OpenTelemetry v1 deprecation: what is stopping you from moving to OTel v2?",
+        "author": "yucheng-berri",
+        "created_at": "2026-12-14T21:27:57Z",
+        "updated_at": "2026-12-29T02:51:42Z",
+        "comments": 1,
+        "upvotes": 5,
+        "url": "https://github.com/BerriAI/litellm/discussions/58631",
+        "summary_zh": ""
+      },
+      {
+        "number": 58344,
+        "title": "Artifacts in LiteLLM",
+        "author": "moe-berri",
+        "created_at": "2026-12-12T19:48:41Z",
+        "updated_at": "2026-12-28T21:55:25Z",
+        "comments": 3,
+        "upvotes": 5,
+        "url": "https://github.com/BerriAI/litellm/discussions/58344",
+        "summary_zh": ""
+      },
+      {
+        "number": 48869,
+        "title": "LiteLLM Rust Migration",
+        "author": "narmstrong-berri",
+        "created_at": "2026-10-28T17:54:56Z",
+        "updated_at": "2026-12-17T00:29:06Z",
+        "comments": 12,
+        "upvotes": 4,
+        "url": "https://github.com/BerriAI/litellm/discussions/48869",
+        "summary_zh": ""
+      },
+      {
+        "number": 48242,
+        "title": "[UPDATED] Docker Image Signing: Keyless Signing and Key Rotation",
+        "author": "yuneng-berri",
+        "created_at": "2026-10-24T21:02:16Z",
+        "updated_at": "2026-11-15T05:56:59Z",
+        "comments": 0,
+        "upvotes": 2,
+        "url": "https://github.com/BerriAI/litellm/discussions/48242",
+        "summary_zh": ""
+      },
+      {
+        "number": 48117,
+        "title": "The attack chain behind the v1.107.0 LiteLLM release - discussion",
+        "author": "narmstrong-berri",
+        "created_at": "2026-10-23T22:52:33Z",
+        "updated_at": "2026-10-23T22:52:33Z",
+        "comments": 0,
+        "upvotes": 1,
+        "url": "https://github.com/BerriAI/litellm/discussions/48117",
+        "summary_zh": ""
+      },
+      {
+        "number": 32090,
+        "title": "Features being Deprecated - Finalized List",
+        "author": "ryan-crabbe-berri",
+        "created_at": "2026-07-04T00:33:23Z",
+        "updated_at": "2026-09-30T18:52:57Z",
+        "comments": 26,
+        "upvotes": 5,
+        "url": "https://github.com/BerriAI/litellm/discussions/32090",
+        "summary_zh": ""
+      },
+      {
+        "number": 42302,
+        "title": "Developer using LiteLLM? We’d love to chat",
+        "author": "moe-berri",
+        "created_at": "2026-09-21T20:24:53Z",
+        "updated_at": "2026-09-21T21:33:09Z",
+        "comments": 1,
+        "upvotes": 2,
+        "url": "https://github.com/BerriAI/litellm/discussions/42302",
+        "summary_zh": ""
+      },
+      {
+        "number": 41922,
+        "title": "30-min call with the LiteLLM founders: help us improve the LiteLLM SDK for Agent Builders",
+        "author": "ghost",
+        "created_at": "2026-09-19T02:42:56Z",
+        "updated_at": "2026-09-19T02:42:56Z",
+        "comments": 0,
+        "upvotes": 3,
+        "url": "https://github.com/BerriAI/litellm/discussions/41922",
+        "summary_zh": ""
+      },
+      {
+        "number": 40946,
+        "title": "main is now LiteLLM’s default branch",
+        "author": "yuneng-berri",
+        "created_at": "2026-09-13T04:39:50Z",
+        "updated_at": "2026-09-13T07:20:31Z",
+        "comments": 2,
+        "upvotes": 6,
+        "url": "https://github.com/BerriAI/litellm/discussions/40946",
+        "summary_zh": ""
+      },
+      {
+        "number": 40633,
+        "title": "LiteLLM Roadmap - 2026 [SEPT - DEC 2026]",
+        "author": "ghost",
+        "created_at": "2026-09-10T23:36:26Z",
+        "updated_at": "2026-09-10T23:58:25Z",
+        "comments": 0,
+        "upvotes": 4,
+        "url": "https://github.com/BerriAI/litellm/discussions/40633",
+        "summary_zh": ""
+      }
+    ]
+  },
+  "lens": {
+    "repo": "BerriAI/lens",
+    "merged_prs": [],
+    "new_open_prs": [
+      {
+        "number": 401,
+        "title": "chore(deps): bump semver from 7.8.5 to 7.8.6",
+        "url": "https://github.com/BerriAI/lens/pull/401",
+        "author": "dependabot",
+        "created_at": "2026-12-29T06:06:12Z",
+        "rust_files_count": 0
+      }
+    ],
+    "latest_release": {
+      "tag": "v0.15.0",
+      "published_at": "2026-12-10T02:59:38Z",
+      "url": "https://github.com/BerriAI/lens/releases/tag/v0.15.0"
+    },
+    "recent_issues": [
+      {
+        "number": 381,
+        "title": "lens_jobs keeps every job revision, so the trace list's findings query reads tens of GiB and times out (\"Lens storage is unavailable\")",
+        "url": "https://github.com/BerriAI/lens/issues/381",
+        "state": "open",
+        "author": "bp-FLN",
+        "created_at": "2026-12-14T11:07:01Z",
+        "updated_at": "2026-12-29T21:41:48Z",
+        "comments": 1,
+        "comments_in_window": 1,
+        "latest_comment_excerpt": "#384 fixed this and was closed on 12-22 by the stale-session cleanup, not rejected. Could it be reopened? We still see it on 0.13.0: the findings query only stays fast because we delete superseded le…",
+        "summary_zh": ""
+      },
+      {
+        "number": 402,
+        "title": "Show the LangGraph graph of a trace",
+        "url": "https://github.com/BerriAI/lens/issues/402",
+        "state": "open",
+        "author": "trad024",
+        "created_at": "2026-12-29T14:55:15Z",
+        "updated_at": "2026-12-29T16:04:15Z",
+        "comments": 0,
+        "comments_in_window": 0,
+        "latest_comment_excerpt": "",
+        "summary_zh": ""
+      },
+      {
+        "number": 400,
+        "title": "Lens 0.15.0 fails to start on ClickHouse 25.8: migration 0049 reports missing columns m.role and m.content",
+        "url": "https://github.com/BerriAI/lens/issues/400",
+        "state": "open",
+        "author": "devin-ai-integration",
+        "created_at": "2026-12-25T02:50:40Z",
+        "updated_at": "2026-12-25T02:50:40Z",
+        "comments": 0,
+        "comments_in_window": 0,
+        "latest_comment_excerpt": "",
+        "summary_zh": ""
+      },
+      {
+        "number": 398,
+        "title": "Capacity check always reports \"can’t check ClickHouse memory\" on ClickHouse older than 26.6",
+        "url": "https://github.com/BerriAI/lens/issues/398",
+        "state": "open",
+        "author": "lasdolphin",
+        "created_at": "2026-12-24T20:08:46Z",
+        "updated_at": "2026-12-24T20:57:26Z",
+        "comments": 1,
+        "comments_in_window": 0,
+        "latest_comment_excerpt": "Thanks for the report. Reproduced on ClickHouse 25.8.33.6 and confirmed both causes. The fix is in #399, which reads the effective limit from system.server_settings",
+        "summary_zh": ""
+      },
+      {
+        "number": 393,
+        "title": "lens_state_blobs keeps every revision of every state record, and compact-state cannot finish on a large table (30 s timeout, full-table rewrite per batch)",
+        "url": "https://github.com/BerriAI/lens/issues/393",
+        "state": "open",
+        "author": "bp-FLN",
+        "created_at": "2026-12-21T10:57:34Z",
+        "updated_at": "2026-12-21T12:35:21Z",
+        "comments": 1,
+        "comments_in_window": 0,
+        "latest_comment_excerpt": "Reproduced both on a 165 GiB local table. #394 makes compact-state finish with one rewrite per table; the growth itself still needs a product decision",
+        "summary_zh": ""
+      }
+    ]
+  }
+}
