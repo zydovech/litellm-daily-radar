@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-30T08:21:14Z",
+  "generated_at": "2026-12-31T08:25:03Z",
   "repo": "BerriAI/litellm",
   "companion_repos": [
     "BerriAI/lens"
   ],
-  "latest_date": "2026-12-30",
+  "latest_date": "2026-12-31",
   "latest_releases": {
     "stable": {
       "tag": "v1.116.0",
@@ -13,19 +13,56 @@
       "url": "https://github.com/BerriAI/litellm/releases/tag/v1.116.0"
     },
     "lts": {
-      "tag": "v1.108.35",
-      "name": "1.108.35 (LTS)",
-      "published_at": "2026-12-23T23:07:24Z",
-      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.108.35"
+      "tag": "v1.108.36",
+      "name": "1.108.36 (LTS)",
+      "published_at": "2026-12-30T01:20:31Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.108.36"
     },
     "prerelease": {
-      "tag": "v1.116.0-rc.1",
-      "name": "v1.116.0-rc.1",
-      "published_at": "2026-12-23T05:52:59Z",
-      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.116.0-rc.1"
+      "tag": "v1.117.0-rc.1",
+      "name": "v1.117.0-rc.1",
+      "published_at": "2026-12-30T02:16:41Z",
+      "url": "https://github.com/BerriAI/litellm/releases/tag/v1.117.0-rc.1"
     }
   },
   "days": [
+    {
+      "date": "2026-12-31",
+      "window_start": "2026-12-30T01:00:00Z",
+      "window_end": "2026-12-31T01:00:00Z",
+      "report_path": "data/reports/2026-12-31.json",
+      "markdown_path": "reports/2026-12-31.md",
+      "ai_enriched": false,
+      "headline_zh": "发布 v1.117.0-rc.1、v1.108.36；社区合入 142 个 PR（含 37 个 Rust 相关改动）",
+      "stats": {
+        "releases": 2,
+        "merged_prs": 142,
+        "main_prs": 141,
+        "rc_prs": 1,
+        "lts_prs": 0,
+        "rust_workspace_prs": 23,
+        "rust_bridge_prs": 12,
+        "rust_other_prs": 2,
+        "rust_total_prs": 37,
+        "rust_additions": 4701,
+        "rust_deletions": 612,
+        "breaking_changes": 9,
+        "security_fixes": 0,
+        "issues_created": 14,
+        "issues_updated": 64,
+        "issues_closed": 23,
+        "issues_active_commented": 39,
+        "issues_substantive_discussions": 33,
+        "issue_comments_in_window": 55,
+        "discussions_active": 3,
+        "lens_merged_prs": 1,
+        "lens_open_prs_new": 2,
+        "lens_issues_active": 1,
+        "blog_posts_new": 0,
+        "blog_posts_updated": 0,
+        "blog_posts_recent": 19
+      }
+    },
     {
       "date": "2026-12-30",
       "window_start": "2026-12-29T01:00:00Z",
